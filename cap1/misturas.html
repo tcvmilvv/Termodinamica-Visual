@@ -2,101 +2,99 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Misturas e pressões parciais</title>
-<meta name="claude:search" content="Simulação de uma mistura de gases (N2, O2, Ar e CO2) num recipiente: ajuste as quantidades e veja a fração molar e a pressão parcial de cada componente somarem a pressão total, como na lei de Dalton. É possível isolar um gás para ver a pressão que ele exerceria sozinho.">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<meta name="claude:search" content="Simulação de uma mistura de N2, O2, Ar e CO2 num recipiente. Cada termo da soma das pressões parciais é um controle, e uma coluna ao lado do recipiente empilha as pressões até a total, como na lei de Dalton. É possível isolar um gás, carregar a composição do ar seco ou dobrar tudo.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="../assets/estilo.css">
 <style>
-.stack{display:flex;height:46px;border-radius:6px;overflow:hidden;background:var(--panel);margin:6px 0 4px}
-.stack div{height:100%;transition:width .2s}
-.scale{display:flex;justify-content:space-between;font-size:13px;color:var(--mut);font-variant-numeric:tabular-nums}
-table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;margin-top:18px}
-th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right}
-th:first-child,td:first-child{text-align:left}
-th{font-size:13px;color:var(--mut);font-weight:600}
-tfoot td{font-weight:600;border-bottom:0}
+.soma{display:grid;grid-template-columns:auto repeat(4,minmax(0,1fr));gap:6px 22px;margin-bottom:18px;align-items:start}
+.soma .tot .sy{display:block}.soma .tot output{font-size:22px;display:block;white-space:nowrap}
+.parc{position:relative}
+.parc::before{content:"+";position:absolute;left:-17px;top:2px;font:500 26px/38px Alegreya,serif;color:var(--mut)}.parc:nth-child(2)::before{content:"="}
+.parc .sy{font-size:29px;display:flex;align-items:center;gap:8px}.parc canvas{width:40px;height:34px;border-radius:5px;background:var(--T)}
+.parc output{display:block}.parc .sy+output{margin-top:6px}.parc .x{font-weight:400;color:var(--mut);font-size:16px}
+.parc button{width:100%;padding-inline:4px;margin-top:2px}.parc button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.caixa{display:grid;grid-template-columns:minmax(0,1fr) 250px}
+#cv,#col{height:380px}
+@media(max-width:720px){.soma{padding-left:14px}.tot{margin-left:-14px}.soma{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 26px}.tot{grid-column:1/-1;display:flex;gap:12px;align-items:baseline}.caixa{grid-template-columns:minmax(0,1fr) 168px}#cv,#col{height:320px}}
 </style>
 </head>
 <body>
-<div class="wrap">
-<nav class="top"></nav>
-<p class="sec">Seção 1.2 · As leis dos gases</p>
-<h1>Misturas e pressões parciais</h1>
-<p class="lead">Numa mistura, cada gás contribui para a pressão total na proporção da sua fração molar: <i>p</i><sub>J</sub> = <i>x</i><sub>J</sub><i>p</i>.</p>
-
-<div class="stage">
-<canvas id="cv" aria-label="Recipiente com moléculas de vários gases, cada um de uma cor"></canvas>
+<nav class="trilha w" aria-label="Capítulo"></nav>
+<main class="banca w">
 <div>
-<h2>Pressão total e suas partes</h2>
-<div class="stack" id="stack"></div>
-<div class="scale" id="scale"></div>
-<table><thead><tr><th>Gás</th><th><i>n</i> / mol</th><th><i>x</i><sub>J</sub></th><th><i>p</i><sub>J</sub> / atm</th></tr></thead><tbody id="tb"></tbody><tfoot id="tf"></tfoot></table>
-<p class="note">Recipiente de 24,5 dm³ a 298 K.</p>
+<header class="abre"><h1>Misturas e pressões parciais</h1>
+<p>Num recipiente com vários gases, cada um responde por uma fatia da pressão. O tamanho da fatia é a sua fração molar.</p></header>
+<div class="soma" id="soma"><div class="tot"><span class="sy"><i>p</i></span><output id="pt"></output></div></div>
+<div class="caixa">
+<canvas id="cv" role="img" aria-label="Recipiente com moléculas de vários gases. Cada gás tem uma forma e um tom."></canvas>
+<svg id="col" role="img" aria-label="Coluna com as pressões parciais empilhadas até a pressão total"></svg>
 </div>
+<div class="sob"><button type="button" id="air">Carregar ar seco</button><button type="button" id="dob">Dobrar tudo</button><button type="button" id="all">Voltar à mistura</button></div>
+<p class="leg">Recipiente de 24,5 dm³ a 298 K. A soma <i>p</i><sub>A</sub> + <i>p</i><sub>B</sub> + … = <i>p</i>, com <i>p</i><sub>J</sub> = <i>x</i><sub>J</sub><i>p</i>, vale para qualquer gás. Já dizer que <i>p</i><sub>J</sub> é a pressão do gás <b>sozinho</b> só vale para gases perfeitos.</p>
 </div>
-
-<div class="ctl" id="ctl"></div>
-<div class="chips" style="margin-top:4px"><button type="button" id="air">Ar seco (composição real)</button><button type="button" id="all">Mostrar todos os gases</button></div>
-
-<p class="eq"><i>x</i><sub>J</sub> = <i>n</i><sub>J</sub>/<i>n</i> e <i>p</i><sub>A</sub> + <i>p</i><sub>B</sub> + … = <i>p</i>. Essa soma vale para qualquer gás; já a ideia de que <i>p</i><sub>J</sub> é a pressão do gás <em>sozinho</em> só vale para gases perfeitos.</p>
-
-<aside class="exp"><h2>Experimente</h2><ol>
-<li>Carregue o “Ar seco”. Por que o argônio quase não aparece na barra, embora seja o terceiro componente?</li>
-<li>Clique em “só este” no O₂. A pressão que ele exerce sozinho no recipiente é igual à sua pressão parcial na mistura?</li>
-<li>Dobre a quantidade de todos os gases. O que muda nas frações molares e nas pressões parciais?</li>
-</ol></aside>
-
-<nav class="pager"></nav>
-</div>
+<aside class="rot" id="rot"></aside>
+</main>
+<footer class="passa"></footer>
 
 <script src="../assets/comum.js"></script>
 <script>
 {
-const V = 24.5, T = 298.15;
-const G = [["N2", "N₂", "--g1", .78], ["O2", "O₂", "--g2", .21], ["Ar", "Ar", "--g3", .0096], ["CO2", "CO₂", "--g4", 0]];
-const S = { N2: .78, O2: .21, Ar: .01, CO2: 0, only: null };
-const parts = Object.fromEntries(G.map(g => [g[0], makeParts(80)]));
+const V = 24.5, T = 298.15, K = RA * T / V;
+// gás, tom da molécula e da faixa, fração no ar seco
+const G = [["N2", "#ffffff", .78], ["O2", "#ffcf33", .21], ["Ar", "#7fe3d4", .0096], ["CO2", "#1b1626", 0]];
+const S = { N2: .9, O2: .5, Ar: .3, CO2: .3 }; let so = null, ar = false, dobrou = false;
+const parts = Object.fromEntries(G.map(g => [g[0], makeParts(70)]));
+const vis = k => so === null || so === k;
+poeT(T);
+$("soma").insertAdjacentHTML("beforeend", G.map(([k]) => `<div class="parc"><span class="sy"><span><i>p</i><sub>${GAS[k].f}</sub></span><canvas id="m${k}" aria-hidden="true"></canvas></span><output id="p${k}"></output><output class="x" id="x${k}"></output><div class="rg"><label for="${k}" id="n${k}"></label><input type="range" id="${k}" min="0" max="2" step=".01"></div><button type="button" data-so="${k}">isolar</button></div>`).join(""));
+for (const [k, c] of G) { const m = canvasFit($("m" + k)); new ResizeObserver(() => { m.ctx.clearRect(0, 0, 60, 60); mol(m.ctx, k, m.w / 2, m.h / 2, -.5, 5.5, c, "rgba(0,0,0,.25)"); }).observe($("m" + k)); }
 
-$("ctl").innerHTML = G.map(([k, t, c]) => `<div class="rg"><label for="${k}"><span><span class="dot" style="background:var(${c})"></span> ${t}</span><output id="o${k}"></output></label><input type="range" id="${k}" min="0" max="2" step=".01" value="${S[k]}"><button type="button" data-only="${k}" style="margin-top:4px">só este</button></div>`).join("");
-
-const vis = k => S.only === null || S.only === k;
+function coluna(ptot, pm) {
+  const svg = $("col"), W = svg.clientWidth || 250, H = svg.clientHeight || 380, x0 = 34, cw = W < 200 ? 46 : 96, t = 3, b = H - 3, y = p => b - 3 - p / pm * (b - t - 26);
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  let h = `<rect x="0" y="${b - 26}" width="${x0 + 4}" height="14" fill="var(--T)"/><path d="M0 ${b - 28}H${x0}M0 ${b - 11}H${x0}" stroke="var(--ink)" stroke-width="4"/>`, ac = 0; const L = [];
+  h += `<rect x="${x0}" y="${t}" width="${cw}" height="${b - t}" fill="var(--campo)"/>`;
+  for (const [k, c] of G) { const pj = vis(k) ? S[k] * K : 0; if (!pj) continue; const y0 = y(ac), y1 = y(ac + pj); h += `<rect x="${x0}" y="${y1}" width="${cw}" height="${Math.max(y0 - y1, 1)}" fill="${c}" stroke="#1b1626" stroke-width="1"/>`; L.push([(y0 + y1) / 2, k, pj]); ac += pj; }
+  h += `<rect x="${x0}" y="${t}" width="${cw}" height="${b - t}" fill="none" stroke="var(--ink)" stroke-width="4"/>`;
+  const yt = y(ptot), xr = x0 + cw; h += `<path d="M${xr} ${yt}H${xr + 12}" stroke="var(--ink)" stroke-width="2"/><text class="f" x="${xr + 17}" y="${yt + 5}">${fmt(ptot, 2)} atm</text>`;
+  let ant = yt - 2; const pos = L.reverse().map(l => [ant = Math.max(l[0], ant + 20), ...l]); let lim0 = b - 4; for (const q of pos.slice().reverse()) { q[0] = Math.min(q[0], lim0); lim0 = q[0] - 20; }
+  for (const [yy, yc, k, pj] of pos) h += `<path d="M${xr} ${yc}L${xr + 12} ${yy}" stroke="var(--mut)"/><text class="n" x="${xr + 17}" y="${yy + 5}">${svgF(k)} ${fmt(pj, pj < .05 ? 4 : 2)}</text>`;
+  svg.innerHTML = h;
+}
 function update() {
-  const ntot = G.reduce((s, g) => s + (vis(g[0]) ? S[g[0]] : 0), 0), ptot = ntot * RA * T / V;
-  const pmax = Math.max(2, nice(ptot * 1.1));
-  $("stack").innerHTML = G.map(([k, , c]) => { const pj = vis(k) ? S[k] * RA * T / V : 0; return `<div title="${k}" style="width:${pj / pmax * 100}%;background:var(${c})"></div>`; }).join("");
-  $("scale").innerHTML = `<span>0</span><span>${fmt(ptot, 3)} atm no total</span><span>${fmt(pmax, 1)} atm</span>`;
-  $("tb").innerHTML = G.map(([k, t, c]) => { const n = vis(k) ? S[k] : 0, x = ntot ? n / ntot : 0;
-    return `<tr${vis(k) ? "" : ' style="opacity:.4"'}><td><span class="dot" style="background:var(${c})"></span> ${t}</td><td>${fmt(n, 3)}</td><td>${fmt(x, 4)}</td><td>${fmt(x * ptot, 4)}</td></tr>`; }).join("");
-  $("tf").innerHTML = `<tr><td>Total</td><td>${fmt(ntot, 3)}</td><td>${fmt(ntot ? 1 : 0, 4)}</td><td>${fmt(ptot, 4)}</td></tr>`;
-  for (const [k] of G) $("o" + k).textContent = fmt(S[k], 2) + " mol";
+  const n = G.reduce((s, g) => s + (vis(g[0]) ? S[g[0]] : 0), 0), pt = n * K, cheia = G.reduce((s, g) => s + S[g[0]], 0) * K;
+  $("pt").textContent = fmt(pt, 2) + " atm";
+  for (const [k] of G) { const q = vis(k) ? S[k] : 0, x = n ? q / n : 0; $(k).value = S[k]; $("p" + k).textContent = fmt(x * pt, x * pt < .05 && q ? 4 : 2) + " atm"; $("x" + k).innerHTML = `<i>x</i> = ${fmt(x, x < .05 && q ? 4 : 2)}`; $("n" + k).textContent = fmt(S[k], k === "Ar" && S[k] < .05 && S[k] ? 4 : 2) + " mol";
+    const b = document.querySelector(`[data-so=${k}]`); b.textContent = so === k ? "isolado" : "isolar"; b.setAttribute("aria-pressed", so === k); }
+  $("all").disabled = so === null; $("dob").disabled = G.some(g => S[g[0]] * 2 > 2);
+  coluna(pt, Math.max(1.25, nice(cheia * 1.02))); ver();
 }
-
-const C = canvasFit($("cv"), .75);
+const C = canvasFit($("cv"));
 function draw(dt) {
-  const { ctx, w, h } = C, ink = col("--ink");
-  ctx.clearRect(0, 0, w, h);
-  const x0 = 12, y0 = 12, bw = w - 24, bh = h - 24, sp = Math.sqrt(T / 300);
-  for (const [k, , c] of G) {
-    if (!vis(k)) continue;
-    const N = S[k] > 0 ? Math.max(1, Math.round(S[k] * 40)) : 0, ps = parts[k];
-    stepParts(ps, dt, bw, bh, sp * (k === "Ar" || k === "CO2" ? .85 : 1));
-    drawParts(ctx, ps.slice(0, N), x0 + 2, y0 + 2, bw - 4, bh - 4, col(c), k === "Ar" ? 4 : 3.2);
-  }
-  ctx.strokeStyle = ink; ctx.lineWidth = 3; ctx.strokeRect(x0, y0, bw, bh);
+  const { ctx, w, h } = C, ink = col("--ink"); ctx.fillStyle = tcolor(T); ctx.fillRect(0, 0, w, h);
+  for (const [k, c] of G) { if (!vis(k)) continue; const N = S[k] > 0 ? Math.max(1, Math.round(S[k] * 35)) : 0; stepParts(parts[k], dt, w, h, veloc(k, T)); drawParts(ctx, parts[k].slice(0, N), k, 3, 3, w - 6, h - 6, { cor: c, r: 4.2, borda: k === "CO2" ? "rgba(255,255,255,.5)" : undefined }); }
+  ctx.strokeStyle = ink; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(w, h - 31); ctx.lineTo(w - 2, h - 31); ctx.lineTo(w - 2, 2); ctx.lineTo(2, 2); ctx.lineTo(2, h - 2); ctx.lineTo(w - 2, h - 2); ctx.lineTo(w - 2, h - 14); ctx.stroke();
 }
-
-document.addEventListener("input", e => { if (e.target.id in S) { S[e.target.id] = +e.target.value; update(); } });
-document.addEventListener("click", e => {
-  const b = e.target.closest("button"); if (!b) return;
-  if (b.dataset.only) S.only = S.only === b.dataset.only ? null : b.dataset.only;
-  if (b.id === "all") S.only = null;
-  if (b.id === "air") { for (const g of G) { S[g[0]] = g[3]; $(g[0]).value = g[3]; } S.only = null; }
-  for (const x of document.querySelectorAll("[data-only]")) { const on = x.dataset.only === S.only; x.textContent = on ? "mostrar todos" : "só este"; x.setAttribute("aria-pressed", on); }
-  update();
-});
-update();
-loop(draw);
+const poe = o => { Object.assign(S, o); so = null; ar = dobrou = false; update(); };
+const AR = Object.fromEntries(G.map(g => [g[0], g[2]]));
+const ver = roteiro([
+  { t: "O terceiro gás do ar", q: "O argônio é o terceiro componente do ar seco. Que parte da pressão vem dele?", op: ["Cerca de 10 %", "Cerca de 1 %", "Menos de 0,01 %"], c: 1,
+    faca: "Carregue o ar seco e procure a faixa do argônio na coluna.", visto: () => ar,
+    pq: "<i>x</i><sub>Ar</sub> é 0,0096, então a pressão parcial é 0,0096 atm em 1 atm. N<sub>2</sub> e O<sub>2</sub> somam 99 %. Ser o terceiro da lista não quer dizer ser muito." },
+  { t: "Sozinho ou acompanhado", q: "Tire todos os gases, menos o O<sub>2</sub>. A pressão que sobra, comparada à pressão parcial dele na mistura, é…", op: ["maior", "igual", "menor"], c: 1, prep: () => poe({ N2: .9, O2: .5, Ar: .3, CO2: .3 }),
+    faca: "Anote <i>p</i> do O<sub>2</sub> na mistura e depois toque em “isolar” abaixo dele.", visto: () => so === "O2",
+    pq: "É a lei de Dalton. Moléculas de um gás perfeito não percebem as vizinhas, então o O<sub>2</sub> bate nas paredes do mesmo jeito com ou sem companhia. Em gases reais a igualdade é só aproximada." },
+  { t: "O dobro de tudo", q: "Dobre a quantidade de todos os gases. O que muda?", op: ["Frações molares e pressões dobram", "Só as pressões dobram", "Só as frações molares dobram"], c: 1, prep: () => poe({ N2: .9, O2: .5, Ar: .3, CO2: .3 }),
+    faca: "Use o botão “Dobrar tudo” e compare <i>x</i> e <i>p</i> de cada gás.", visto: () => dobrou,
+    pq: "A fração molar é uma proporção e não se altera. As pressões parciais dobram porque há o dobro de moléculas no mesmo volume. A composição é intensiva; a quantidade, extensiva." }
+]);
+document.addEventListener("input", e => { if (e.target.id in S) { S[e.target.id] = +e.target.value; ar = false; update(); } });
+document.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.so) so = so === b.dataset.so ? null : b.dataset.so; else if (b.id === "all") so = null;
+  else if (b.id === "air") { Object.assign(S, AR); so = null; ar = true; } else if (b.id === "dob") { for (const [k] of G) S[k] *= 2; dobrou = true; } else return; update(); });
+new ResizeObserver(update).observe($("col"));
+update(); loop(draw);
 }
 </script>
 </body>

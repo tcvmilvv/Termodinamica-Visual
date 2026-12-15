@@ -2,113 +2,124 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
+<title>O fator de compressibilidade</title>
+<meta name="claude:search" content="Gráfico interativo do fator de compressibilidade Z em função da pressão para H2, N2, CH4, CO2 e NH3, calculado com van der Waals. Dois cilindros ao lado do gráfico comparam o volume do gás real com o do gás perfeito na mesma escala vertical. Mostra a temperatura de Boyle e a condensação do CO2.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Fator de compressibilidade</title>
-<meta name="claude:search" content="Gráfico interativo do fator de compressibilidade Z em função da pressão para gases reais (H2, N2, CH4, CO2, NH3), calculado com a equação de van der Waals. Varie a temperatura, compare com o gás perfeito (Z = 1), encontre a temperatura de Boyle e veja a condensação abaixo da temperatura crítica.">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../assets/estilo.css">
 <style>
-.zone{display:grid;gap:14px;align-content:start}
-.zone p{margin:0}
-.big{font:600 15px Inter,sans-serif}
-.tb{display:grid;grid-template-columns:auto 1fr auto;gap:6px 12px;font-variant-numeric:tabular-nums;font-size:15px;align-items:center}
+.par2{display:grid;grid-template-columns:210px minmax(0,1fr)}
+#cv{height:430px}
+.eq .sep{width:22px;flex:none}
+.eq .ctl{flex-basis:150px}.frac{font-size:26px}
+@media(max-width:720px){.par2{grid-template-columns:104px minmax(0,1fr)}#cv{height:360px}.eq .sep{display:none}}
 </style>
 </head>
 <body>
-<div class="wrap">
-<nav class="top"></nav>
-<p class="sec">Seção 1.3 · Interações moleculares</p>
-<h1>Gases reais: o fator de compressibilidade</h1>
-<p class="lead"><i>Z</i> compara o volume molar de um gás real com o do gás perfeito. <i>Z</i> &lt; 1: as atrações dominam e o gás é mais compressível. <i>Z</i> &gt; 1: dominam as repulsões.</p>
+<nav class="trilha w" aria-label="Capítulo"></nav>
+<main class="banca w">
+<div>
+<header class="abre"><h1>O fator de compressibilidade</h1>
+<p>Dois cilindros com a mesma pressão e a mesma temperatura: um com gás real, outro com gás perfeito. <i>Z</i> é a razão entre os volumes.</p></header>
 
-<div class="stage" style="grid-template-columns:minmax(0,1fr)">
-<svg id="g" role="img" aria-label="Fator de compressibilidade em função da pressão para vários gases"></svg>
+<div class="eq">
+<div class="t"><div class="val"><span class="sy"><i>Z</i></span><output id="oZ"></output></div></div>
+<span class="op">=</span>
+<div class="t"><div class="val"><span class="sy"><span class="frac"><span><i>V</i><sub>m</sub></span><span><i>V</i><sub>m</sub><sup>perf</sup></span></span></span></div></div>
+<div class="t"><div class="val"><output id="oVm"></output><output id="oV0" style="margin-top:8px"></output></div></div>
+<div class="sep"></div>
+<div class="t ctl fora"><div class="val"><span class="sy"><i>p</i></span><output id="op"></output></div><div class="rg"><label for="p">pressão nos dois</label><input type="range" id="p" min="0" max="800" step="1"></div></div>
+<div class="t ctl fora"><div class="val"><span class="sy"><i>T</i></span><output id="oT"></output></div><div class="rg"><label for="T">temperatura dos dois</label><input type="range" id="T" min="150" max="1000" step="1" style="margin-bottom:14px"></div></div>
 </div>
 
-<div class="ctl">
-<div><span class="lbl">Gases</span><div class="chips" id="gases"></div></div>
-<div class="rg"><label for="T"><span>Temperatura, <i>T</i></span><output id="oT"></output></label><input type="range" id="T" min="150" max="1000" step="5" value="273"></div>
-<div><span class="lbl">Faixa de pressão</span><div class="chips">
-<label class="chip"><input type="radio" name="zoom" value="0" checked><span>0 a 800 atm</span></label>
-<label class="chip"><input type="radio" name="zoom" value="1"><span>0 a 10 atm (zoom)</span></label>
-</div></div>
-<div class="zone"><span class="lbl" style="margin:0">Temperatura de Boyle, <i>T</i><sub>B</sub> = <i>a</i>/<i>Rb</i></span><div class="tb" id="tb"></div></div>
+<div class="par2">
+<canvas id="cv" role="img" aria-label="Dois cilindros verticais: gás real e gás perfeito, com alturas proporcionais aos volumes"></canvas>
+<svg id="g" role="img" aria-label="Fator de compressibilidade em função da pressão"></svg>
 </div>
-
-<p class="eq"><i>Z</i> = <i>pV</i><sub>m</sub>/<i>RT</i>. Para o gás perfeito, <i>Z</i> = 1 em qualquer condição.</p>
-<p class="note">Curvas calculadas com a equação de van der Waals e as constantes <i>a</i> e <i>b</i> de cada gás. Mostram o comportamento qualitativo; os valores experimentais diferem um pouco.</p>
-
-<aside class="exp"><h2>Experimente</h2><ol>
-<li>A 273 K, quais gases ficam abaixo de <i>Z</i> = 1 em pressões moderadas? E qual fica sempre acima?</li>
-<li>Use o zoom. Todas as curvas chegam a <i>Z</i> = 1 quando <i>p</i> → 0, mas com inclinações diferentes. O que isso diz sobre as propriedades que dependem de derivadas?</li>
-<li>Leve a temperatura até a <i>T</i><sub>B</sub> do N₂. Como fica a curva em pressões baixas? Agora desça abaixo de 304 K com o CO₂: o que significa o salto em <i>Z</i>?</li>
-</ol></aside>
-
-<nav class="pager"></nav>
+<div class="sob"><div class="ops" id="gases" role="radiogroup" aria-label="Gás no cilindro"></div><div class="ops" role="radiogroup" aria-label="Faixa de pressão"><label><input type="radio" name="zoom" value="0" checked><span>até 800 atm</span></label><label><input type="radio" name="zoom" value="1"><span>até 10 atm</span></label></div></div>
+<p class="leg" id="leg"></p>
 </div>
+<aside class="rot" id="rot"></aside>
+</main>
+<footer class="passa"></footer>
 
 <script src="../assets/comum.js"></script>
 <script>
 {
-// a / (atm dm⁶ mol⁻²), b / (dm³ mol⁻¹)
-const G = [["H2", "H₂", .2420, .0265, "--g1"], ["N2", "N₂", 1.352, .0387, "--g5"], ["CH4", "CH₄", 2.273, .0431, "--g4"], ["CO2", "CO₂", 3.610, .0429, "--g2"], ["NH3", "NH₃", 4.169, .0371, "--g3"]];
-const S = { T: 273, zoom: 0, on: new Set(["H2", "N2", "CH4", "NH3"]) };
-$("gases").innerHTML = G.map(([k, t, , , c]) => `<label class="chip"><input type="checkbox" value="${k}"${S.on.has(k) ? " checked" : ""}><span><span class="dot" style="background:var(${c})"></span>${t}</span></label>`).join("");
-
+const G = ["H2", "N2", "CH4", "CO2", "NH3"];
+const S = { g: "N2", T: 273, p: 120, zoom: 0 }; let viu = false;
+$("gases").innerHTML = G.map(k => `<label><input type="radio" name="gas" value="${k}"><span>${GAS[k].f}</span></label>`).join("");
 // Volume molar de van der Waals: entre as raízes, a de menor energia de Gibbs (fase estável).
-function Vm(p, T, a, b) {
-  const rs = cubic(p, -(p * b + RA * T), a, -a * b).filter(v => v > b);
-  if (rs.length === 1) return rs[0];
-  const g = v => -RA * T * Math.log(v - b) - a / v + p * v;
-  return rs.reduce((m, v) => g(v) < g(m) ? v : m);
+function Vm(p, T, { a, b }) {
+  const rs = cubic(p, -(p * b + RA * T), a, -a * b).filter(v => v > b); if (rs.length === 1) return rs[0];
+  const g = v => -RA * T * Math.log(v - b) - a / v + p * v; return rs.reduce((m, v) => g(v) < g(m) ? v : m);
 }
-
-function draw() {
-  const svg = $("g"), z = S.zoom, pmax = z ? 10 : 800;
-  const F = frame(svg, { x0: 0, x1: pmax, y0: z ? .8 : 0, y1: z ? 1.04 : 2, ys: z ? .04 : .25, xs: z ? 1 : 100, ratio: .5, r: 56,
-    xl: "<tspan font-style='italic'>p</tspan> / atm", yl: "<tspan font-style='italic'>Z</tspan>" });
-  let h = F.h + `<line x1="${F.x(0)}" x2="${F.x(pmax)}" y1="${F.y(1)}" y2="${F.y(1)}" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="6 5"/>`;
-  h += `<text x="${F.x(pmax) - 4}" y="${F.y(1) - 8}" text-anchor="end" style="fill:var(--ink)">gás perfeito</text><g ${F.clip}>`;
-  const labels = [];
-  for (const [k, t, a, b, c] of G) {
-    if (!S.on.has(k)) continue;
-    const segs = [[]]; let last = null;
-    for (let i = 1; i <= 400; i++) {
-      const p = pmax * i / 400, Z = p * Vm(p, S.T, a, b) / (RA * S.T);
-      if (last !== null && Math.abs(Z - last) > .12) segs.push([]);
-      segs.at(-1).push([p, Z]); last = Z;
-    }
-    if (segs.length > 1) {
-      const a1 = segs[0].at(-1), b1 = segs[1][0];
-      h += `<line x1="${F.x(a1[0])}" y1="${F.y(a1[1])}" x2="${F.x(b1[0])}" y2="${F.y(b1[1])}" stroke="var(${c})" stroke-width="1.5" stroke-dasharray="2 4"/>`;
-    }
-    for (const s of segs) h += `<path d="${F.path(s)}" fill="none" stroke="var(${c})" stroke-width="2.5"/>`;
-    const e = segs.at(-1).at(-1); labels.push([F.y(Math.max(z ? .8 : 0, Math.min(z ? 1.04 : 2, e[1]))), t, c]);
+const Z = (p, T, k) => p < 1e-6 ? 1 : p * Vm(p, T, GAS[k]) / (RA * T);
+const TB = k => GAS[k].a / (RA * GAS[k].b), Tc = k => 8 * GAS[k].a / (27 * RA * GAS[k].b);
+let F;
+function chart() {
+  const svg = $("g"), z = S.zoom, pm = z ? 10 : 800, y0 = z ? .8 : 0, y1 = z ? 1.05 : 2.2, H = $("cv").clientHeight || 430;
+  F = frame(svg, { H, l: 46, r: 48, x0: 0, x1: pm, y0, y1, ys: z ? .05 : .5, xl: v_("p") + " / atm", yl: v_("Z"), yx: 24 });
+  let h = F.h + `<path d="M0 ${F.y(1)}h14M${F.x(0)} ${F.y(1)}H${F.x(pm)}" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="7 5"/><text class="n" x="${F.x(pm) - 4}" y="${F.y(1) - 8}" text-anchor="end">gás perfeito, ${v_("Z")} = 1</text>`;
+  if (!z && F.pw > 330) h += `<text x="${F.x(pm) - 4}" y="${F.y(.1)}" text-anchor="end">atrações dominam</text><text x="${F.m.l + 10}" y="${F.y(2.08)}">repulsões dominam</text>`;
+  const L = [], q = G.filter(k => k !== S.g).concat(S.g);
+  for (const k of q) {
+    const foco = k === S.g, segs = [[[0, 1]]]; let ult = 1;
+    for (let i = 1; i <= 400; i++) { const p = pm * i / 400, zz = Z(p, S.T, k); if (Math.abs(zz - ult) > .12) segs.push([]); segs.at(-1).push([p, zz]); ult = zz; }
+    const c = foco ? tlinha(S.T) : "var(--mut)";
+    h += `<g ${F.clip}>`; for (let i = 1; i < segs.length; i++) h += `<path d="${F.path([segs[i - 1].at(-1), segs[i][0]])}" stroke="${c}" stroke-width="${foco ? 3 : 1.5}" stroke-dasharray="2 5"/>`;
+    for (const s of segs) h += `<path d="${F.path(s)}" fill="none" stroke="${c}" stroke-width="${foco ? 4.5 : 1.5}"${foco ? "" : ' stroke-opacity=".7"'}/>`; h += `</g>`;
+    const f = segs.at(-1).at(-1); L.push([F.y(lim(f[1], y0, y1)), k, foco]);
   }
-  h += `</g>`;
-  labels.sort((m, n) => m[0] - n[0]);
-  let ly = -99;
-  for (const [y, t, c] of labels) { const yy = Math.max(y + 4, ly + 15); h += `<text x="${F.x(pmax) + 6}" y="${yy}" style="fill:var(${c});font-weight:600">${t}</text>`; ly = yy; }
+  L.sort((m, n) => m[0] - n[0]); let ly = -99; const P = L.map(l => [ly = Math.max(l[0] + 5, ly + 18), ...l]); let mx = F.m.t + F.ph; for (const l of P.slice().reverse()) { l[0] = Math.min(l[0], mx); mx = l[0] - 18; }
+  for (const [yy, , k, foco] of P) h += `<text class="${foco ? "f" : "n"}" x="${F.x(pm) + 7}" y="${yy}"${foco ? ` style="fill:${tlinha(S.T)};font-size:18px"` : ""}>${svgF(k)}</text>`;
+  const zz = Z(S.p, S.T, S.g), yz = F.y(lim(zz, y0, y1));
+  h += `<path d="M0 ${yz}h14M${F.x(0)} ${yz}H${F.x(S.p)}V${F.y(y0)}" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="2 5"/>` + ponto(F.x(S.p), yz, tcolor(S.T));
   svg.innerHTML = h;
 }
-
-function update() {
-  $("oT").textContent = S.T + " K (" + Math.round(S.T - 273.15) + " °C)";
-  $("tb").innerHTML = G.filter(g => S.on.has(g[0])).map(([k, t, a, b, c]) => {
-    const TB = a / (RA * b);
-    return `<span class="dot" style="background:var(${c})"></span><span>${t}</span><b>${fmt(TB, 0)} K</b>`;
-  }).join("");
-  draw();
+const C = canvasFit($("cv")), pr = makeParts(26), pp = pr.map(p => ({ ...p }));
+function draw(dt) {
+  const { ctx, w, h } = C; if (!F) return; ctx.clearRect(0, 0, w, h);
+  const ink = col("--ink"), bg = col("--bg"), g = w < 150 ? 6 : 14, L = (w - 3 * g) / 2, bot = F.y(S.zoom ? .8 : 0), zz = Z(S.p, S.T, S.g);
+  for (const [i, val, ps, nome] of [[0, zz, pr, "real"], [1, 1, pp, "perfeito"]]) {
+    const x = g / 2 + i * (L + g), yt = F.y(lim(val, S.zoom ? .8 : 0, S.zoom ? 1.05 : 2.2)), H = bot - yt;
+    ctx.fillStyle = col("--campo"); ctx.fillRect(x, 8, L, bot - 8); ctx.fillStyle = tcolor(S.T); ctx.fillRect(x, yt, L, H);
+    stepParts(ps, dt, L, H, veloc(S.g, S.T)); drawParts(ctx, ps, i ? "He" : S.g, x, yt, L, H, { r: i ? 2.2 : 3.8 });
+    ctx.fillStyle = ink; ctx.fillRect(x, yt - 11, L, 11); ctx.fillRect(x + L / 2 - 4, 0, 8, Math.max(yt - 11, 0));
+    ctx.strokeStyle = ink; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x - 2, 8); ctx.lineTo(x - 2, bot + 2); ctx.lineTo(x + L + 2, bot + 2); ctx.lineTo(x + L + 2, 8); ctx.stroke();
+    if (S.zoom) { ctx.fillStyle = bg; ctx.beginPath(); const n = 8, ya = bot - 22; for (let j = 0; j <= n; j++) ctx.lineTo(x - 5 + j * (L + 10) / n, ya + (j % 2 ? 5 : -5)); for (let j = n; j >= 0; j--) ctx.lineTo(x - 5 + j * (L + 10) / n, ya + 8 + (j % 2 ? 5 : -5)); ctx.fill(); }
+    ctx.fillStyle = ink; ctx.font = '500 16px "Alegreya Sans",sans-serif'; ctx.textAlign = "center"; ctx.fillText(nome, x + L / 2, bot + 22);
+  }
 }
-document.addEventListener("input", e => {
-  const t = e.target;
-  if (t.id === "T") S.T = +t.value;
-  else if (t.name === "zoom") S.zoom = +t.value;
-  else if (t.type === "checkbox") t.checked ? S.on.add(t.value) : S.on.delete(t.value);
-  update();
-});
-const ro = new ResizeObserver(draw); ro.observe($("g"));
-update();
+function update() {
+  $("p").max = S.zoom ? 10 : 800; $("p").step = S.zoom ? .1 : 1; $("p").value = S.p; $("T").value = S.T;
+  document.querySelector(`[name=gas][value=${S.g}]`).checked = true; document.querySelector(`[name=zoom][value="${S.zoom}"]`).checked = true;
+  const zz = Z(S.p, S.T, S.g), p = Math.max(S.p, .1), V0 = RA * S.T / p, f = x => fmt(x, x < 1 ? 3 : x < 10 ? 2 : 1) + " dm³/mol";
+  $("oZ").textContent = fmt(zz, S.zoom ? 3 : 2); $("oVm").textContent = f(zz * V0); $("oV0").textContent = f(V0); $("op").textContent = fmt(S.p, S.zoom ? 1 : 0) + " atm"; $("oT").textContent = S.T + " K";
+  marca($("T"), TB(S.g), `<i>T</i><sub>B</sub> ${fmt(TB(S.g), 0)} K`);
+  $("leg").innerHTML = `<b>Temperatura de Boyle</b> do ${GAS[S.g].f}: <i>T</i><sub>B</sub> = <i>a</i>/<i>Rb</i> = ${fmt(TB(S.g), 0)} K${TB(S.g) > 1000 ? ", fora do alcance do controle" : ", marcada no controle de temperatura"}. Curvas calculadas com a equação de van der Waals: a forma é fiel, os valores experimentais diferem.`;
+  poeT(S.T); chart(); ver();
+}
+const poe = o => { Object.assign(S, { T: 273, p: 120, zoom: 0 }, o); viu = false; update(); };
+const ver = roteiro([
+  { t: "Quem nunca fica abaixo de 1", q: "A 273 K, quase todo gás passa por <i>Z</i> &lt; 1 antes de subir. Qual destes nunca passa?", op: ["CH<sub>4</sub>", "N<sub>2</sub>", "H<sub>2</sub>"], c: 2, prep: () => poe({ g: "CH4" }),
+    faca: "Troque o gás do cilindro e compare a sua altura com a do gás perfeito. Procure o que fica sempre acima.", visto: () => S.g === "H2",
+    pq: "As atrações entre moléculas de H<sub>2</sub> são fracas. A 273 K elas já perdem para o volume das próprias moléculas, e o cilindro real fica mais alto que o perfeito em qualquer pressão." },
+  { t: "Perto da pressão zero", q: "Quando <i>p</i> → 0, todas as curvas chegam a <i>Z</i> = 1. Elas chegam com a mesma inclinação?", op: ["Sim", "Não"], c: 1, prep: () => poe({ g: "CO2", p: 5 }),
+    faca: "Mude a faixa para “até 10 atm” e olhe a partida de cada curva.", visto: () => S.zoom === 1,
+    pq: "O valor de <i>Z</i> tende ao do gás perfeito, mas a inclinação não. Por isso, propriedades que dependem de derivadas podem continuar diferentes das do gás perfeito mesmo no limite <i>p</i> → 0." },
+  { t: "A temperatura de Boyle", q: "Leve o N<sub>2</sub> até a sua temperatura de Boyle. Como a curva sai de <i>Z</i> = 1?", op: ["Descendo", "Subindo", "Na horizontal"], c: 2, prep: () => poe({ g: "N2", p: 60 }),
+    faca: "Deslize a temperatura até a marca <i>T</i><sub>B</sub> e observe o começo da curva.", visto: () => S.g === "N2" && Math.abs(S.T - TB("N2")) < 5,
+    pq: "Em <i>T</i><sub>B</sub>, atrações e repulsões se compensam em pressões baixas. O gás real imita o perfeito numa faixa de pressão bem maior que em outras temperaturas." },
+  { t: "O salto do CO<sub>2</sub>", q: "Comprima CO<sub>2</sub> a 273 K. Perto de 50 atm, <i>Z</i> despenca. O que aconteceu?", op: ["O gás virou líquido", "As moléculas se quebraram", "O gás ficou perfeito"], c: 0, prep: () => poe({ g: "CO2", p: 20 }),
+    faca: "Aumente a pressão devagar, até o cilindro real encolher de uma vez.", visto: () => S.g === "CO2" && S.T < 304 && Z(S.p, S.T, "CO2") < .3,
+    pq: "Abaixo de 304 K, a temperatura crítica do CO<sub>2</sub>, há uma pressão em que o gás se condensa e o volume cai de repente. A próxima página abre esse salto e mostra o que existe dentro dele." }
+]);
+document.addEventListener("input", e => { const t = e.target; if (t.name === "gas") S.g = t.value; else if (t.name === "zoom") { S.zoom = +t.value; S.p = S.zoom ? Math.min(S.p, 5) : S.p < 11 ? 120 : S.p; } else if (t.id in S) S[t.id] = +t.value; else return; update(); });
+arrasta($("g"), x => { const m = S.zoom ? 10 : 800; S.p = lim((x - F.m.l) / F.pw * m, 0, m); S.p = S.zoom ? Math.round(S.p * 10) / 10 : Math.round(S.p); update(); });
+$("g").style.cssText += "cursor:ew-resize;touch-action:pan-y";
+trilhoT($("T"), 150, 1000);
+new ResizeObserver(chart).observe($("g"));
+update(); loop(draw);
 }
 </script>
 </body>

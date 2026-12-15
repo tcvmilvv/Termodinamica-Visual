@@ -2,112 +2,107 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>As leis dos gases</title>
-<meta name="claude:search" content="Simulador do gás perfeito: ajuste quantidade, temperatura e volume de um gás numa caixa com pistão e veja a pressão. Gráficos de Boyle (p por V e p por 1/V), Charles (V por T) e p por T, com isotermas, isóbaras, isócoras e a extrapolação para o zero absoluto.">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<meta name="claude:search" content="Simulador do gás perfeito: arraste o pistão e mude quantidade e temperatura na própria equação pV = nRT. O cilindro fica alinhado ao eixo do volume, sobre gráficos de Boyle (p por V e p por 1/V), Charles (V por T) e p por T. Um roteiro pede previsões antes de cada teste.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="../assets/estilo.css">
+<style>#cv{height:170px}@media(max-width:560px){#cv{height:130px}}</style>
 </head>
 <body>
-<div class="wrap">
-<nav class="top"></nav>
-<p class="sec">Seção 1.2 · As leis dos gases</p>
-<h1>As leis dos gases</h1>
-<p class="lead">Boyle, Charles e Avogadro descrevem o mesmo gás visto de ângulos diferentes. Mude uma variável e veja as outras responderem.</p>
+<nav class="trilha w" aria-label="Capítulo"></nav>
+<main class="banca w">
+<div>
+<header class="abre"><h1>As leis dos gases</h1>
+<p>Boyle, Charles e Avogadro olharam para o mesmo gás, cada um mantendo fixa uma variável diferente. Mexa em uma e veja quais respondem.</p></header>
 
-<div class="stage">
-<div>
-<canvas id="cv" aria-label="Caixa com pistão e moléculas do gás"></canvas>
-<div class="read" id="read"></div>
+<div class="eq">
+<div class="t"><div class="val"><span class="sy"><i>p</i></span><output id="op"></output></div></div>
+<div class="t ctl"><div class="val"><span class="sy"><i>V</i></span><output id="oV"></output></div><div class="rg"><label for="V">volume</label><input type="range" id="V" min="2" max="40" step=".5" value="24"></div></div>
+<span class="op">=</span>
+<div class="t ctl"><div class="val"><span class="sy"><i>n</i></span><output id="on"></output></div><div class="rg"><label for="n">quantidade</label><input type="range" id="n" min=".2" max="2" step=".1" value="1"></div></div>
+<div class="t"><div class="val"><span class="sy"><i>R</i></span><output style="color:var(--mut);font-weight:400">constante</output></div></div>
+<div class="t ctl"><div class="val"><span class="sy"><i>T</i></span><output id="oT"></output></div><div class="rg"><label for="T">temperatura</label><input type="range" id="T" min="100" max="800" step="10" value="300"></div></div>
 </div>
-<div>
-<div class="chips" id="modes" role="radiogroup" aria-label="Gráfico"></div>
+
+<canvas id="cv" class="puxa" role="img" aria-label="Cilindro com pistão. Arraste para mudar o volume."></canvas>
 <svg id="g" role="img" aria-label="Gráfico da lei dos gases escolhida"></svg>
+<div class="sob"><div class="ops" id="modes" role="radiogroup" aria-label="Gráfico"></div></div>
+<p class="leg" id="leg"></p>
 </div>
-</div>
-
-<div class="ctl">
-<div class="rg"><label for="n"><span>Quantidade, <i>n</i></span><output id="on"></output></label><input type="range" id="n" min=".2" max="2" step=".1" value="1"></div>
-<div class="rg"><label for="T"><span>Temperatura, <i>T</i></span><output id="oT"></output></label><input type="range" id="T" min="100" max="800" step="10" value="300"></div>
-<div class="rg"><label for="V"><span>Volume, <i>V</i></span><output id="oV"></output></label><input type="range" id="V" min="2" max="40" step=".5" value="24.5"></div>
-</div>
-
-<p class="eq"><i>pV</i> = <i>nRT</i>, com <i>R</i> = 0,082057 dm³ atm K⁻¹ mol⁻¹. É uma lei limite: vale exatamente quando <i>p</i> → 0.</p>
-
-<aside class="exp"><h2>Experimente</h2><ol>
-<li>No gráfico <i>p</i> × <i>V</i>, mantenha <i>T</i> fixa e reduza o volume à metade. O que acontece com a pressão? E com a frequência das colisões na caixa?</li>
-<li>Passe para <i>p</i> × 1/<i>V</i>. Por que a hipérbole virou uma reta?</li>
-<li>Em <i>V</i> × <i>T</i>, siga as retas tracejadas até o eixo. Todas chegam a <i>V</i> = 0 na mesma temperatura. Qual é ela em °C?</li>
-</ol></aside>
-
-<nav class="pager"></nav>
-</div>
+<aside class="rot" id="rot"></aside>
+</main>
+<footer class="passa"></footer>
 
 <script src="../assets/comum.js"></script>
 <script>
 {
-const MODES = [["pV", "Boyle: p × V"], ["p1V", "p × 1/V"], ["VT", "Charles: V × T"], ["pT", "p × T"]];
-const S = { n: 1, T: 300, V: 24.5, mode: "pV" };
+const MODES = [["pV", "<i>p</i> × <i>V</i>"], ["p1V", "<i>p</i> × 1/<i>V</i>"], ["VT", "<i>V</i> × <i>T</i>"], ["pT", "<i>p</i> × <i>T</i>"]];
+const LEG = { pV: "<b>Boyle.</b> Cada curva é uma isoterma. O ponto fica sempre embaixo do pistão: o eixo do gráfico é o próprio cilindro.", p1V: "<b>Boyle, de outro jeito.</b> As mesmas isotermas viram retas que passam pela origem, com inclinação <i>nRT</i>.",
+  VT: "<b>Charles.</b> Cada reta é uma isóbara. O trecho tracejado é extrapolação: um gás real se condensa antes.", pT: "Cada reta é uma isócora, com o volume fixo. O trecho tracejado é extrapolação." };
+const S = { n: 1, T: 300, V: 24, mode: "pV" };
+let mexeu = false;
 const p = () => S.n * RA * S.T / S.V;
-$("modes").innerHTML = MODES.map(([v, t]) => `<label class="chip"><input type="radio" name="mode" value="${v}"${v === S.mode ? " checked" : ""}><span>${t}</span></label>`).join("");
+$("modes").innerHTML = MODES.map(([v, t]) => `<label><input type="radio" name="mode" value="${v}"><span>${t}</span></label>`).join("");
 
 function chart() {
-  const svg = $("g"), P = p(), n = S.n, ymax = nice(Math.max(P * 1.8, 2));
-  let F, h, cur;
-  const it = (T, x0, x1, f, k = 60) => { const a = []; for (let i = 0; i <= k; i++) { const x = x0 + (x1 - x0) * i / k; a.push([x, f(x, T)]); } return a; };
+  const svg = $("g"), P = p(), n = S.n, ymax = nice(Math.max(P * 1.7, 2)), eP = v_("p") + " / atm", eV = v_("V") + " / dm³"; let F, h, cur;
+  const it = (T, x0, x1, f, k = 80) => Array.from({ length: k + 1 }, (_, i) => { const x = x0 + (x1 - x0) * i / k; return [x, f(x, T)]; });
   if (S.mode === "pV" || S.mode === "p1V") {
     const inv = S.mode === "p1V";
-    F = frame(svg, inv ? { x0: 0, x1: .5, y0: 0, y1: ymax, xl: "1/<tspan font-style='italic'>V</tspan> / dm⁻³", yl: "<tspan font-style='italic'>p</tspan> / atm" }
-                       : { x0: 0, x1: 40, y0: 0, y1: ymax, xl: "<tspan font-style='italic'>V</tspan> / dm³", yl: "<tspan font-style='italic'>p</tspan> / atm" });
-    h = F.h + `<g ${F.clip}>`;
-    const f = inv ? (x, T) => n * RA * T * x : (x, T) => n * RA * T / x;
-    for (let T = 100; T <= 800; T += 100) h += `<path d="${F.path(it(T, inv ? 0 : .5, inv ? .5 : 40, f))}" fill="none" stroke="${tcolor(T)}" stroke-opacity=".35"/>`;
-    h += `<path d="${F.path(it(S.T, inv ? 0 : .5, inv ? .5 : 40, f, 200))}" fill="none" stroke="${tcolor(S.T)}" stroke-width="3"/></g>`;
+    F = frame(svg, inv ? { x0: 0, x1: .5, y0: 0, y1: ymax, xl: "1/" + v_("V") + " / dm⁻³", yl: eP, folga: 90 } : { x0: 0, x1: 40, y0: 0, y1: ymax, xl: eV, yl: eP });
+    h = F.h + `<g ${F.clip}>`; const f = inv ? (x, T) => n * RA * T * x : (x, T) => n * RA * T / x, a = inv ? 0 : .5, b = inv ? .5 : 40;
+    for (let T = 100; T <= 800; T += 100) h += `<path d="${F.path(it(T, a, b, f))}" fill="none" stroke="${tlinha(T)}" stroke-width="1.5" stroke-opacity=".5"/>`;
     cur = [inv ? 1 / S.V : S.V, P];
-    h += `<text x="${F.m.l + F.pw - 4}" y="${F.m.t + 16}" text-anchor="end">isotermas, ${fmt(n, 1)} mol</text>`;
+    if (!inv) h += `<rect x="${F.x(0)}" y="${F.y(P)}" width="${F.x(S.V) - F.x(0)}" height="${F.y(0) - F.y(P)}" fill="${tcolor(S.T)}" opacity=".1"/>`;
+    h += `<path d="${F.path(it(S.T, a, b, f, 240))}" fill="none" stroke="${tlinha(S.T)}" stroke-width="4"/></g>`;
+    if (!inv) { h += `<path d="M${F.x(S.V)} 0V${F.y(0)}M${F.x(0)} ${F.y(P)}H${F.x(S.V)}" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="2 5" fill="none"/>`;
+      if (F.x(S.V) - F.x(0) > 150 && F.y(0) - F.y(P) > 34) h += `<text class="n" x="${(F.x(0) + F.x(S.V)) / 2}" y="${(F.y(0) + F.y(P)) / 2 + 5}" text-anchor="middle">${v_("pV")} = ${fmt(P * S.V, 1)} dm³ atm</text>`; }
+    const lx = inv ? Math.min(.47, ymax * .9 / (n * RA * S.T)) : 37.5; const ly = f(lx, S.T);
+    h += `<text class="f" x="${F.x(lx) - (inv ? 12 : 0)}" y="${F.y(ly) - 12}" text-anchor="${inv ? "end" : "middle"}" style="fill:${tlinha(S.T)};stroke:var(--bg);stroke-width:5;paint-order:stroke">${S.T} K</text>`;
   } else {
-    const isoP = S.mode === "VT";
-    const ytop = isoP ? 40 : ymax;
-    F = frame(svg, { x0: 0, x1: 800, y0: 0, y1: ytop, xs: 100, xl: "<tspan font-style='italic'>T</tspan> / K", yl: isoP ? "<tspan font-style='italic'>V</tspan> / dm³" : "<tspan font-style='italic'>p</tspan> / atm" });
+    const iso = S.mode === "VT", K = iso ? P : S.V;
+    F = frame(svg, { x0: 0, x1: 800, y0: 0, y1: iso ? 40 : ymax, xs: svg.clientWidth < 520 ? 200 : 100, xl: v_("T") + " / K", yl: iso ? eV : eP, folga: 60 });
     h = F.h + `<g ${F.clip}>`;
-    const fam = isoP ? [.5, 1, 2, 4].map(k => k) : [5, 10, 20, 40];
-    const curK = isoP ? P : S.V;
-    const line = (k, w, c, op) => { const sl = n * RA / k; return `<line x1="${F.x(0)}" y1="${F.y(0)}" x2="${F.x(100)}" y2="${F.y(sl * 100)}" stroke="${c}" stroke-width="${w}" stroke-dasharray="4 4" stroke-opacity="${op}"/><line x1="${F.x(100)}" y1="${F.y(sl * 100)}" x2="${F.x(800)}" y2="${F.y(sl * 800)}" stroke="${c}" stroke-width="${w}" stroke-opacity="${op}"/>`; };
-    for (const k of fam) h += line(k, 1.2, "var(--mut)", .5);
-    h += line(curK, 3, "var(--ink)", 1) + `</g>`;
-    h += `<text x="${F.x(0) + 8}" y="${F.y(0) - 10}" style="fill:var(--ink)">0 K = −273,15 °C</text>`;
-    h += `<text x="${F.m.l + F.pw - 4}" y="${F.m.t + 16}" text-anchor="end">${isoP ? "isóbaras (p constante)" : "isócoras (V constante)"}</text>`;
-    cur = isoP ? [S.T, S.V] : [S.T, P];
+    const line = (k, w, c, op) => { const s = n * RA / k; return `<g stroke="${c}" stroke-width="${w}" stroke-opacity="${op}"><line x1="${F.x(0)}" y1="${F.y(0)}" x2="${F.x(100)}" y2="${F.y(s * 100)}" stroke-dasharray="4 5"/><line x1="${F.x(100)}" y1="${F.y(s * 100)}" x2="${F.x(800)}" y2="${F.y(s * 800)}"/></g>`; };
+    for (const k of iso ? [.5, 1, 2, 4] : [5, 10, 20, 40]) h += line(k, 1.5, "var(--mut)", .5);
+    h += line(K, 4, "var(--ink)", 1) + `</g>`; const s = n * RA / K, tx = Math.min(760, (iso ? 40 : ymax) * .86 / s);
+    h += `<text class="f" x="${F.x(tx) - 14}" y="${F.y(s * tx)}" text-anchor="end" style="stroke:var(--bg);stroke-width:5;paint-order:stroke">${iso ? fmt(P, 2) + " atm" : fmt(S.V, 1) + " dm³"}</text>`;
+    h += `<text class="n" x="${F.x(0) + 26}" y="${F.y(0) - 9}" style="stroke:var(--bg);stroke-width:5;paint-order:stroke">0 K = −273,15 °C</text><circle cx="${F.x(0)}" cy="${F.y(0)}" r="5" fill="var(--ink)"/>`;
+    cur = iso ? [S.T, S.V] : [S.T, P];
   }
-  h += `<circle cx="${F.x(cur[0])}" cy="${F.y(cur[1])}" r="7" fill="${tcolor(S.T)}" stroke="var(--bg)" stroke-width="2.5"/>`;
-  svg.innerHTML = h;
+  svg.innerHTML = h + ponto(F.x(cur[0]), F.y(cur[1]), tcolor(S.T));
 }
 
-const C = canvasFit($("cv"), .62), parts = makeParts(60);
+const C = canvasFit($("cv")), parts = makeParts(72);
+const xV = V => ML + V / 40 * (C.w - ML - MR);
 function draw(dt) {
-  const { ctx, w, h } = C, ink = col("--ink"), mut = col("--mut");
-  ctx.clearRect(0, 0, w, h);
-  const x0 = 14, top = 18, bot = h - 18, L = w - 60, px = x0 + S.V / 40 * L, N = Math.round(S.n * 30);
-  stepParts(parts, dt, px - x0, bot - top, Math.sqrt(S.T / 300));
-  drawParts(ctx, parts.slice(0, N), x0 + 2, top + 2, px - x0 - 4, bot - top - 4, tcolor(S.T));
-  ctx.strokeStyle = ink; ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.moveTo(w - 8, top); ctx.lineTo(x0, top); ctx.lineTo(x0, bot); ctx.lineTo(w - 8, bot); ctx.stroke();
-  ctx.fillStyle = mut; ctx.fillRect(px, top + 2, 10, bot - top - 4); ctx.fillRect(px + 10, (top + bot) / 2 - 4, w, 8);
+  const { ctx, w, h } = C; ctx.clearRect(0, 0, w, h);
+  const top = 5, bot = h - 4, xp = xV(S.V);
+  stepParts(parts, dt, xp - ML, bot - top, veloc("N2", S.T));
+  cilindro(ctx, { x0: ML, xp, x1: w, top, bot, T: S.T, gas: "N2", ps: parts.slice(0, Math.round(S.n * 36)) });
 }
-
 function update() {
-  $("on").textContent = fmt(S.n, 1) + " mol"; $("oT").textContent = S.T + " K"; $("oV").textContent = fmt(S.V, 1) + " dm³";
-  $("read").innerHTML = `<div>Pressão<b>${fmt(p(), 2)} atm</b></div><div><i>pV</i><b>${fmt(p() * S.V, 1)} dm³ atm</b></div><div><i>T</i> em Celsius<b>${fmt(S.T - 273.15, 1)} °C</b></div>`;
-  chart();
+  for (const k of ["n", "T", "V"]) $(k).value = S[k];
+  $("on").textContent = fmt(S.n, 1) + " mol"; $("oT").textContent = `${S.T} K`; $("oV").textContent = fmt(S.V, 1) + " dm³"; $("op").textContent = fmt(p(), 2) + " atm";
+  document.querySelector(`[name=mode][value=${S.mode}]`).checked = true; $("leg").innerHTML = LEG[S.mode]; poeT(S.T); chart(); ver();
 }
-document.addEventListener("input", e => {
-  if (e.target.name === "mode") S.mode = e.target.value;
-  else if (e.target.id in S) S[e.target.id] = +e.target.value;
-  update();
-});
-const ro = new ResizeObserver(chart); ro.observe($("g"));
-update();
-loop(draw);
+const poe = o => { Object.assign(S, { n: 1, T: 300, V: 24 }, o); mexeu = false; update(); };
+const ver = roteiro([
+  { t: "Comprimir", q: "Com a temperatura fixa, você reduz o volume à metade. A pressão…", op: ["cai à metade", "dobra", "quadruplica"], c: 1, prep: () => poe({ mode: "pV" }),
+    faca: "Arraste o pistão de 24 até 12 dm³ e acompanhe o ponto na isoterma.", visto: () => Math.abs(S.V - 12) < .6 && S.T === 300 && S.n === 1,
+    pq: "A pressão foi de 1,03 para 2,05 atm. O retângulo sob o ponto muda de forma, mas a área <i>pV</i> continua 24,6 dm³ atm. Em metade do espaço, as moléculas batem nas paredes duas vezes mais." },
+  { t: "Endireitar a curva", q: "Se o eixo horizontal for 1/<i>V</i> em vez de <i>V</i>, que forma terá a isoterma?", op: ["Outra hipérbole", "Uma reta pela origem", "Uma parábola"], c: 1, prep: () => poe({ mode: "pV" }),
+    faca: "Troque o gráfico para <i>p</i> × 1/<i>V</i> e mova o pistão.", visto: () => S.mode === "p1V" && mexeu,
+    pq: "<i>p</i> = <i>nRT</i> · (1/<i>V</i>) é a equação de uma reta, e a inclinação é <i>nRT</i>. Uma reta é fácil de conferir a olho: é assim que se testa a lei de Boyle com dados de laboratório." },
+  { t: "Esfriar até sumir", q: "Seguindo as retas de Charles para baixo, em que temperatura o volume chegaria a zero?", op: ["0 °C", "−100 °C", "−273,15 °C"], c: 2, prep: () => poe({ mode: "pV" }),
+    faca: "Abra o gráfico <i>V</i> × <i>T</i>, mude <i>n</i> ou <i>V</i> e siga o trecho tracejado de cada reta.", visto: () => S.mode === "VT" && mexeu,
+    pq: "Todas as retas apontam para o mesmo lugar, seja qual for a pressão ou a quantidade. Esse ponto define o zero da escala Kelvin." }
+]);
+document.addEventListener("input", e => { const t = e.target; if (t.name === "mode") { S.mode = t.value; mexeu = false; } else if (t.id in S) { S[t.id] = +t.value; mexeu = true; } else return; update(); });
+arrasta($("cv"), x => { S.V = lim(Math.round((x - ML) / (C.w - ML - MR) * 80) / 2, 2, 40); mexeu = true; update(); });
+trilhoT($("T"), 100, 800);
+new ResizeObserver(chart).observe($("g"));
+update(); loop(draw);
 }
 </script>
 </body>
