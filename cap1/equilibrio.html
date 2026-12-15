@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pressão, temperatura e equilíbrio</title>
+<meta name="claude:search" content="Simulação de dois gases separados por uma parede que pode ser móvel e diatérmica. Mostra como as pressões se igualam no equilíbrio mecânico e as temperaturas no equilíbrio térmico, com moléculas coloridas pela temperatura e barras comparando os dois lados.">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/estilo.css">
+<style>
+.bars{display:grid;gap:18px;align-content:start}
+.grp h2{margin-bottom:10px}
+.br{display:grid;grid-template-columns:22px minmax(0,1fr) 92px;gap:10px;align-items:center;margin-bottom:8px;font-variant-numeric:tabular-nums}
+.tr{height:22px;background:var(--panel);border-radius:4px;overflow:hidden}
+.tr div{height:100%;border-radius:4px;transition:width .1s linear}
+.br span:last-child{text-align:right}
+.st{display:flex;gap:8px;flex-wrap:wrap}
+.st span{font-size:14px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);color:var(--mut)}
+.st span.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="top"></nav>
+<p class="sec">Seção 1.1 · Os estados dos gases</p>
+<h1>Pressão, temperatura e equilíbrio</h1>
+<p class="lead">Dois gases separados por uma parede. Se a parede pode se mover, ela é empurrada até as <b>pressões</b> se igualarem. Se conduz calor, a energia flui até as <b>temperaturas</b> se igualarem.</p>
+
+<div class="stage">
+<canvas id="cv" aria-label="Cilindro com dois gases, A e B, separados por uma parede"></canvas>
+<div class="bars">
+<div class="grp"><h2>Pressão</h2><div id="bp"></div></div>
+<div class="grp"><h2>Temperatura</h2><div id="bt"></div></div>
+<div class="st"><span id="eqm">Equilíbrio mecânico</span><span id="eqt">Equilíbrio térmico</span></div>
+</div>
+</div>
+
+<div class="ctl">
+<div><span class="lbl">A parede entre A e B</span><div class="chips">
+<label class="chip"><input type="checkbox" id="mov" checked><span>Pode se mover</span></label>
+<label class="chip"><input type="checkbox" id="dia"><span>Conduz calor (diatérmica)</span></label>
+</div></div>
+<div class="rg"><label for="TA"><span>Temperatura inicial de A</span><output id="oTA"></output></label><input type="range" id="TA" min="150" max="700" step="10" value="500"></div>
+<div class="rg"><label for="TB"><span>Temperatura inicial de B</span><output id="oTB"></output></label><input type="range" id="TB" min="150" max="700" step="10" value="250"></div>
+<div class="rg"><label for="nB"><span>Quantidade em B (A tem 1 mol)</span><output id="onB"></output></label><input type="range" id="nB" min=".5" max="2" step=".1" value="1"></div>
+<div><button id="re" type="button">Reiniciar</button></div>
+</div>
+
+<p class="eq">Em cada lado: <i>p</i> = <i>nRT</i>/<i>V</i>. A parede para quando <i>p</i><sub>A</sub> = <i>p</i><sub>B</sub>; o calor para de fluir quando <i>T</i><sub>A</sub> = <i>T</i><sub>B</sub>.</p>
+
+<aside class="exp"><h2>Experimente</h2><ol>
+<li>Com a parede só móvel, comece com A a 500 K e B a 250 K. Quando a parede para, as temperaturas são iguais?</li>
+<li>Agora fixe a parede e deixe-a conduzir calor. O que acontece com as pressões quando as temperaturas se igualam?</li>
+<li>Ligue as duas opções com 2 mol em B. Que fração do volume cada gás ocupa no final? Por quê?</li>
+</ol></aside>
+
+<nav class="pager"></nav>
+</div>
+
+<script src="../assets/comum.js"></script>
+<script>
+{
+const Cv = 1.5 * R, VT = 48;  // gás monoatômico; volume total em dm³
+let S = {};
+const cv = $("cv"), C = canvasFit(cv, .52);
+const pA = makeParts(30), pB = makeParts(60);
+
+function reset() {
+  S = { nA: 1, nB: +$("nB").value, TA: +$("TA").value, TB: +$("TB").value, VA: VT / 2 };
+  $("oTA").textContent = S.TA + " K"; $("oTB").textContent = S.TB + " K"; $("onB").textContent = fmt(S.nB, 1) + " mol";
+}
+const pres = (n, T, V) => n * R * T / (100 * V);   // bar, com V em dm³
+
+function physics(dt) {
+  const mov = $("mov").checked, dia = $("dia").checked;
+  for (let k = 0; k < 4; k++) {
+    const h = dt / 4, VB = VT - S.VA, a = pres(S.nA, S.TA, S.VA), b = pres(S.nB, S.TB, VB);
+    let dV = mov ? 9 * (a - b) * h : 0;
+    dV = Math.max(2 - S.VA, Math.min(VT - 2 - S.VA, dV));
+    const q = dia ? 10 * (S.TB - S.TA) * h : 0;          // J, de B para A
+    const fr = (a - b) * 100 * dV / 2;                     // atrito: a energia total se conserva
+    S.TA += (-a * 100 * dV + q + fr) / (S.nA * Cv);
+    S.TB += (b * 100 * dV - q + fr) / (S.nB * Cv);
+    S.VA += dV;
+  }
+}
+
+function bars() {
+  const VB = VT - S.VA, a = pres(S.nA, S.TA, S.VA), b = pres(S.nB, S.TB, VB);
+  const pm = Math.max(a, b, .5) * 1.15, tm = 750;
+  const row = (l, v, m, c, u, d) => `<div class="br"><b>${l}</b><div class="tr"><div style="width:${v / m * 100}%;background:${c}"></div></div><span>${fmt(v, d)} ${u}</span></div>`;
+  $("bp").innerHTML = row("A", a, pm, "var(--ink)", "bar", 2) + row("B", b, pm, "var(--mut)", "bar", 2);
+  $("bt").innerHTML = row("A", S.TA, tm, tcolor(S.TA), "K", 0) + row("B", S.TB, tm, tcolor(S.TB), "K", 0);
+  $("eqm").classList.toggle("on", Math.abs(a - b) / Math.max(a, b) < .01);
+  $("eqt").classList.toggle("on", Math.abs(S.TA - S.TB) < 2);
+}
+
+function draw(dt) {
+  const { ctx, w, h } = C, ink = col("--ink"), mut = col("--mut"), acc = col("--acc");
+  ctx.clearRect(0, 0, w, h);
+  const x0 = 14, x1 = w - 14, top = 40, bot = h - 46, L = x1 - x0, wx = x0 + S.VA / VT * L;
+  const nB = Math.round(30 * S.nB);
+  stepParts(pA, dt, wx - x0 - 6, bot - top, Math.sqrt(S.TA / 300));
+  stepParts(pB, dt, x1 - wx - 6, bot - top, Math.sqrt(S.TB / 300));
+  drawParts(ctx, pA, x0 + 2, top + 2, wx - x0 - 7, bot - top - 4, tcolor(S.TA));
+  drawParts(ctx, pB.slice(0, nB), wx + 5, top + 2, x1 - wx - 7, bot - top - 4, tcolor(S.TB));
+  ctx.strokeStyle = ink; ctx.lineWidth = 3; ctx.strokeRect(x0, top, L, bot - top);
+  const dia = $("dia").checked, mov = $("mov").checked;
+  ctx.fillStyle = dia ? acc : ink; ctx.fillRect(wx - 4, top - (mov ? 8 : 0), 8, bot - top + (mov ? 16 : 0));
+  ctx.font = "600 15px Inter,sans-serif"; ctx.fillStyle = ink; ctx.textAlign = "left";
+  ctx.fillText("A", x0 + 4, top - 12); ctx.textAlign = "right"; ctx.fillText("B", x1 - 4, top - 12);
+  ctx.font = "13px Inter,sans-serif"; ctx.fillStyle = mut; ctx.textAlign = "center";
+  ctx.fillText((mov ? "parede móvel" : "parede fixa") + (dia ? ", diatérmica" : ", adiabática"), Math.min(Math.max(wx, 90), w - 90), bot + 26);
+}
+
+for (const id of ["TA", "TB", "nB"]) $(id).addEventListener("input", reset);
+$("re").addEventListener("click", reset);
+reset();
+loop(dt => { physics(dt); bars(); draw(dt); });
+}
+</script>
+</body>
+</html>

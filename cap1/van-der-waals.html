@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Van der Waals e o ponto crítico</title>
+<meta name="claude:search" content="Isotermas de van der Waals interativas com construção de Maxwell, região de coexistência líquido-vapor e ponto crítico. Comprima o gás num cilindro e veja o líquido se formar; alterne para coordenadas reduzidas para ver o princípio dos estados correspondentes com CO2, N2, Ar, Xe e He.">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/estilo.css">
+<style>
+@media(min-width:860px){.stage{grid-template-columns:minmax(0,3fr) minmax(0,7fr)}}
+#phase{font:600 18px/1.3 Archivo,Inter,sans-serif;margin:12px 0 0}
+#red{margin:8px 0 0;font-weight:500}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="top"></nav>
+<p class="sec">Seções 1.4 e 1.5 · Van der Waals e estados correspondentes</p>
+<h1>Van der Waals e o ponto crítico</h1>
+<p class="lead">Abaixo da temperatura crítica, comprimir um gás acaba por condensá-lo. Acima dela, não há mais separação entre líquido e vapor.</p>
+
+<div class="stage">
+<div>
+<canvas id="cv" aria-label="Cilindro com pistão mostrando vapor, líquido ou fluido supercrítico"></canvas>
+<p id="phase"></p>
+</div>
+<div>
+<svg id="g" role="img" aria-label="Isotermas de van der Waals no diagrama p por volume molar"></svg>
+<p id="red" hidden>Em coordenadas reduzidas, a equação de van der Waals não depende de <i>a</i> nem de <i>b</i>: troque de gás e as curvas não mudam.</p>
+</div>
+</div>
+
+<div class="read" id="read"></div>
+
+<div class="ctl">
+<div><span class="lbl">Gás</span><div class="chips" id="gases"></div></div>
+<div class="rg"><label for="Tr"><span>Temperatura</span><output id="oT"></output></label><input type="range" id="Tr" min=".8" max="1.4" step=".005" value=".92"></div>
+<div class="rg"><label for="Vr"><span>Volume molar (comprima para a esquerda)</span><output id="oV"></output></label><input type="range" id="Vr" min=".45" max="4.5" step=".01" value="3.5"></div>
+<div><span class="lbl">Eixos</span><div class="chips"><label class="chip"><input type="checkbox" id="rd"><span>Coordenadas reduzidas</span></label></div></div>
+</div>
+
+<p class="eq"><i>p</i> = <i>RT</i>/(<i>V</i><sub>m</sub> − <i>b</i>) − <i>a</i>/<i>V</i><sub>m</sub>². No ponto crítico: <i>V</i><sub>c</sub> = 3<i>b</i>, <i>p</i><sub>c</sub> = <i>a</i>/27<i>b</i>², <i>T</i><sub>c</sub> = 8<i>a</i>/27<i>Rb</i>.</p>
+
+<aside class="exp"><h2>Experimente</h2><ol>
+<li>Com CO₂ abaixo de <i>T</i><sub>c</sub>, comprima o gás devagar. Onde aparece a primeira gota de líquido? A pressão muda enquanto o líquido se forma?</li>
+<li>A curva tracejada é a “ondulação de van der Waals”, trocada pela reta horizontal de modo que as duas áreas coloridas sejam iguais. O que acontece com essas áreas quando <i>T</i> se aproxima de <i>T</i><sub>c</sub>?</li>
+<li>Acima de <i>T</i><sub>c</sub>, comprima de novo: há uma superfície separando duas fases? Depois ligue as coordenadas reduzidas e troque de gás.</li>
+</ol></aside>
+
+<nav class="pager"></nav>
+</div>
+
+<script src="../assets/comum.js"></script>
+<script>
+{
+// a / (atm dm⁶ mol⁻²), b / (dm³ mol⁻¹)
+const G = [["CO2", "CO₂", 3.610, .0429], ["N2", "N₂", 1.352, .0387], ["Ar", "Ar", 1.337, .0320], ["Xe", "Xe", 4.137, .0516], ["He", "He", .0341, .0238]];
+const S = { g: 0, Tr: .92, Vr: 3.5, rd: false };
+$("gases").innerHTML = G.map(([k, t], i) => `<label class="chip"><input type="radio" name="gas" value="${i}"${i === S.g ? " checked" : ""}><span>${t}</span></label>`).join("");
+const crit = () => { const [, , a, b] = G[S.g]; return { Tc: 8 * a / (27 * RA * b), pc: a / (27 * b * b), Vc: 3 * b }; };
+
+// Tudo em coordenadas reduzidas.
+const pvdw = (V, T) => 8 * T / (3 * V - 1) - 3 / (V * V);
+const memo = new Map();
+function sat(T) {          // pressão de vapor e volumes do líquido e do vapor (construção de Maxwell)
+  if (T >= 1) return null;
+  const k = T.toFixed(4); if (memo.has(k)) return memo.get(k);
+  // extremos do laço: primeiro mínimo local e o máximo local seguinte
+  const ps = []; for (let i = 0; i <= 4000; i++) ps.push(pvdw(.34 * (60 / .34) ** (i / 4000), T));
+  let i = 1; while (i < 4000 && !(ps[i] <= ps[i - 1] && ps[i] < ps[i + 1])) i++;
+  const pmin = ps[i]; while (i < 4000 && !(ps[i] >= ps[i - 1] && ps[i] > ps[i + 1])) i++;
+  const pmax = ps[i];
+  const roots = p => cubic(3 * p, -(p + 8 * T), 9, -3).filter(v => v > 1 / 3);
+  const F = p => { const r = roots(p), l = r[0], g = r.at(-1); return 8 * T / 3 * Math.log((3 * g - 1) / (3 * l - 1)) + 3 / g - 3 / l - p * (g - l); };
+  let lo = Math.max(pmin, 1e-7), hi = pmax;
+  for (let i = 0; i < 70; i++) { const m = (lo + hi) / 2; F(m) > 0 ? lo = m : hi = m; }
+  const p = (lo + hi) / 2, r = roots(p), out = { p, l: r[0], g: r.at(-1) };
+  memo.set(k, out); return out;
+}
+const pcorr = (V, T) => { const s = sat(T); return s && V > s.l && V < s.g ? s.p : pvdw(V, T); };
+const dome = (() => { const L = [], Gv = []; for (let i = 0; i <= 60; i++) { const T = .6 + .4 * (1 - (1 - i / 60) ** 2) - 1e-4; const s = sat(T); if (s) { L.push([s.l, s.p]); Gv.push([s.g, s.p]); } } return L.concat([[1, 1]], Gv.reverse()); })();
+
+function draw() {
+  const svg = $("g"), c = crit(), sx = S.rd ? 1 : c.Vc, sy = S.rd ? 1 : c.pc, T = S.Tr;
+  const F = frame(svg, { x0: .35 * sx, x1: 4.5 * sx, y0: 0, y1: 2 * sy, ratio: .62,
+    xl: S.rd ? "<tspan font-style='italic'>V</tspan><tspan baseline-shift='sub' font-size='10'>m</tspan>/<tspan font-style='italic'>V</tspan><tspan baseline-shift='sub' font-size='10'>c</tspan>" : "<tspan font-style='italic'>V</tspan><tspan baseline-shift='sub' font-size='10'>m</tspan> / (dm³ mol⁻¹)",
+    yl: S.rd ? "<tspan font-style='italic'>p</tspan>/<tspan font-style='italic'>p</tspan><tspan baseline-shift='sub' font-size='10'>c</tspan>" : "<tspan font-style='italic'>p</tspan> / atm" });
+  const P = pts => F.path(pts.map(([v, p]) => [v * sx, p * sy]));
+  const curve = (Tx, f, v0 = .36, v1 = 4.5, k = 260) => { const a = []; for (let i = 0; i <= k; i++) { const V = v0 * (v1 / v0) ** (i / k); a.push([V, f(V, Tx)]); } return a; };
+  let h = F.h + `<g ${F.clip}>`;
+  h += `<path d="${P(dome)}Z" fill="var(--cold)" fill-opacity=".09" stroke="var(--cold)" stroke-opacity=".5" stroke-dasharray="3 3"/>`;
+  for (const Tx of [.85, .9, .95, 1.1, 1.2, 1.4]) h += `<path d="${P(curve(Tx, pcorr))}" fill="none" stroke="var(--mut)" stroke-opacity=".35"/>`;
+  h += `<path d="${P(curve(1, pvdw))}" fill="none" stroke="var(--mut)" stroke-width="1.5"/>`;
+  const s = sat(T);
+  if (s) {
+    const loop = curve(T, pvdw, s.l, s.g, 200);
+    const above = [], below = [];
+    for (const [v, p] of loop) { above.push([v, Math.max(p, s.p)]); below.push([v, Math.min(p, s.p)]); }
+    h += `<path d="${P(below)}L${F.x(s.g * sx)} ${F.y(s.p * sy)}L${F.x(s.l * sx)} ${F.y(s.p * sy)}Z" fill="var(--hot)" fill-opacity=".22"/>`;
+    h += `<path d="${P(above)}L${F.x(s.g * sx)} ${F.y(s.p * sy)}L${F.x(s.l * sx)} ${F.y(s.p * sy)}Z" fill="var(--acc)" fill-opacity=".3"/>`;
+    h += `<path d="${P(loop)}" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="4 4"/>`;
+  }
+  h += `<path d="${P(curve(T, pcorr, .36, 4.5, 400))}" fill="none" stroke="var(--ink)" stroke-width="3"/></g>`;
+  h += `<circle cx="${F.x(sx)}" cy="${F.y(sy)}" r="5" fill="var(--ink)"/><text x="${F.x(sx) + 8}" y="${F.y(sy) - 8}" style="fill:var(--ink)">ponto crítico</text>`;
+  h += `<text x="${F.x(1.9 * sx)}" y="${F.y(.12 * sy)}" text-anchor="middle" style="fill:var(--cold)">líquido + vapor</text>`;
+  h += `<text x="${F.x(.4 * sx)}" y="${F.y(1.75 * sy)}" style="fill:var(--cold)">líquido</text>`;
+  const vx = 4, gb = dome.slice(dome.length / 2).find(([v]) => v >= vx) || [vx, .3], vy = gb[1] + .06;
+  h += `<text x="${F.x(vx * sx)}" y="${F.y(vy * sy) + 4}" text-anchor="middle" style="fill:var(--ink)">vapor</text>`;
+  const pnow = pcorr(S.Vr, T);
+  h += `<circle cx="${F.x(S.Vr * sx)}" cy="${F.y(Math.min(pnow, 2) * sy)}" r="7.5" fill="var(--acc)" stroke="var(--bg)" stroke-width="2.5"/>`;
+  svg.innerHTML = h;
+}
+
+function state() {
+  const T = S.Tr, V = S.Vr, s = sat(T);
+  if (!s) return { k: T < 1.003 ? "crit" : "sc", xl: 0 };
+  if (V >= s.g) return { k: "vap", xl: 0, s };
+  if (V <= s.l) return { k: "liq", xl: 1, s };
+  return { k: "two", xl: (s.g - V) / (s.g - s.l), s };
+}
+
+const C = canvasFit($("cv"), 1.15), parts = makeParts(70);
+function drawCyl(dt) {
+  const { ctx, w, h } = C, ink = col("--ink"), mut = col("--mut"), cold = col("--cold");
+  ctx.clearRect(0, 0, w, h);
+  const st = state(), cx0 = w * .18, cx1 = w * .82, bot = h - 14, H = h - 40, top = bot - S.Vr / 4.5 * H;
+  const N = 70, nl = Math.round(st.xl * N);
+  let lh = 0;
+  if (st.k === "two") lh = (st.xl * st.s.l / S.Vr) * (bot - top);
+  if (st.k === "liq") lh = bot - top;
+  if (lh > 0) { ctx.fillStyle = cold; ctx.globalAlpha = .22; ctx.fillRect(cx0, bot - lh, cx1 - cx0, lh); ctx.globalAlpha = 1; }
+  if (st.k === "sc" || st.k === "crit") { ctx.fillStyle = mut; ctx.globalAlpha = Math.min(.35, .5 / S.Vr); ctx.fillRect(cx0, top, cx1 - cx0, bot - top); ctx.globalAlpha = 1; }
+  const tc = tcolor(300 + (S.Tr - .8) * 600, 150, 700);
+  const liq = parts.slice(0, nl), gas = parts.slice(nl);
+  stepParts(liq, dt * .25, cx1 - cx0, Math.max(lh, 8), 1);
+  stepParts(gas, dt, cx1 - cx0, bot - top - lh, Math.sqrt(S.Tr));
+  if (nl) drawParts(ctx, liq, cx0 + 2, bot - lh + 1, cx1 - cx0 - 4, Math.max(lh - 2, 7), tc, 2.6);
+  drawParts(ctx, gas, cx0 + 2, top + 12, cx1 - cx0 - 4, Math.max(bot - top - lh - 14, 7), tc, 2.6);
+  ctx.strokeStyle = ink; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(cx0, 6); ctx.lineTo(cx0, bot); ctx.lineTo(cx1, bot); ctx.lineTo(cx1, 6); ctx.stroke();
+  ctx.fillStyle = mut; ctx.fillRect(cx0 + 2, top, cx1 - cx0 - 4, 10); ctx.fillRect((cx0 + cx1) / 2 - 4, 0, 8, top);
+  if (lh > 0 && lh < bot - top) { ctx.strokeStyle = cold; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx0, bot - lh); ctx.lineTo(cx1, bot - lh); ctx.stroke(); }
+}
+
+function update() {
+  const c = crit(), [, t, a, b] = G[S.g], T = S.Tr * c.Tc, pr = pcorr(S.Vr, S.Tr), p = pr * c.pc, Vm = S.Vr * c.Vc, Z = p * Vm / (RA * T), st = state();
+  $("oT").textContent = `${fmt(T, 1)} K (T/Tc = ${fmt(S.Tr, 2)})`;
+  $("oV").textContent = `${fmt(Vm, 3)} dm³ mol⁻¹`;
+  $("phase").textContent = { vap: "Só vapor", liq: "Só líquido", two: `Líquido e vapor em equilíbrio: ${fmt(st.xl * 100, 0)} % das moléculas no líquido`, sc: "Fluido supercrítico: uma única fase", crit: "No ponto crítico, líquido e vapor se confundem" }[st.k];
+  $("read").innerHTML = `<div>Pressão<b>${fmt(p, 1)} atm</b></div><div>Fator de compressibilidade<b><i>Z</i> = ${fmt(Z, 3)}</b></div>${st.s ? `<div>Pressão de vapor a ${fmt(T, 0)} K<b>${fmt(st.s.p * c.pc, 1)} atm</b></div>` : ""}<div>${t}: <i>T</i><sub>c</sub>, <i>p</i><sub>c</sub>, <i>V</i><sub>c</sub><b>${fmt(c.Tc, 1)} K · ${fmt(c.pc, 1)} atm · ${fmt(c.Vc, 3)} dm³ mol⁻¹</b></div>`;
+  $("red").hidden = !S.rd;
+  draw();
+}
+document.addEventListener("input", e => {
+  const t = e.target;
+  if (t.name === "gas") S.g = +t.value;
+  else if (t.id === "rd") S.rd = t.checked;
+  else if (t.id in S) S[t.id] = +t.value;
+  update();
+});
+const ro = new ResizeObserver(draw); ro.observe($("g"));
+update();
+loop(drawCyl);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Termodinâmica visual</title>
+<meta name="claude:search" content="Página inicial de um material de apoio visual para Termodinâmica Clássica em Química: simulações interativas organizadas por capítulo, começando pelas propriedades dos gases (equilíbrio, leis dos gases, misturas, fator de compressibilidade, van der Waals). Lista de tópicos com links para cada simulação.">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/estilo.css">
+<style>
+.hero{display:grid;gap:24px;align-items:center;grid-template-columns:minmax(0,1fr);padding-block:20px 8px}
+@media(min-width:820px){.hero{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.hero h1{font-size:clamp(36px,5.5vw,54px);margin-top:10px}
+.cap{margin:30px 0 8px}
+.cap h2{font-size:24px;margin-bottom:4px}
+.cap p{color:var(--mut);margin:0 0 10px}
+.list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.list a{display:grid;grid-template-columns:58px minmax(0,1fr);gap:4px 14px;padding:14px 4px;border-bottom:1px solid var(--line);text-decoration:none}
+.list a:hover{background:var(--panel)}
+.list .n{color:var(--mut);font-variant-numeric:tabular-nums;grid-row:span 2}
+.list b{font-weight:600;font-size:17px}
+.list small{color:var(--mut);font-size:15px}
+.soon{color:var(--mut);padding:14px 4px;border-bottom:1px solid var(--line)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<section class="hero">
+<div>
+<h1>Termodinâmica visual</h1>
+<p class="lead">Simulações curtas para acompanhar as aulas de Físico-Química. Cada página trata de uma ideia: mexa nos controles, observe e responda às perguntas do “Experimente”.</p>
+</div>
+<svg id="art" viewBox="0 0 520 300" role="img" aria-label="Família de isotermas de um gás, do azul (frio) ao vermelho (quente)"></svg>
+</section>
+
+<section class="cap">
+<h2>Capítulo 1 · As propriedades dos gases</h2>
+<p>Do gás perfeito aos gases reais.</p>
+<ul class="list" id="c1"></ul>
+</section>
+
+<section class="cap">
+<h2>Capítulo 2 · A Primeira Lei</h2>
+<p>Trabalho, calor e energia interna.</p>
+<ul class="list">
+<li><a href="cap2/primeira-lei.html"><span class="n">rascunho</span><b>Processos no diagrama pV</b><small>Primeiro protótipo, a ser simplificado no formato do Capítulo 1.</small></a></li>
+</ul>
+</section>
+
+<footer style="color:var(--mut);font-size:14px;padding-block:28px 36px">Material de apoio para Termodinâmica Clássica · gases tratados com a equação do gás perfeito e a de van der Waals.</footer>
+</div>
+
+<script src="assets/comum.js"></script>
+<script>
+{
+const D = {
+  "equilibrio.html": "Paredes móveis e diatérmicas: quando as pressões e as temperaturas se igualam.",
+  "gas-perfeito.html": "Boyle, Charles e Avogadro numa caixa com pistão.",
+  "misturas.html": "Frações molares e a lei de Dalton.",
+  "fator-z.html": "Quanto um gás real se afasta do perfeito, e por quê.",
+  "van-der-waals.html": "Condensação, construção de Maxwell e estados correspondentes."
+};
+$("c1").innerHTML = CAP1.map(([f, s, t]) => `<li><a href="cap1/${f}"><span class="n">${s}</span><b>${t}</b><small>${D[f]}</small></a></li>`).join("");
+let h = "";
+for (let k = 0; k < 8; k++) {
+  const T = 150 + k * 80, c = 40 + k * 28; let d = "";
+  for (let i = 0; i <= 50; i++) { const x = 20 + i * 10, y = 290 - c * 60 / (x - 4); d += (i ? "L" : "M") + x + " " + Math.max(-10, y).toFixed(1); }
+  h += `<path d="${d}" fill="none" stroke="${tcolor(T)}" stroke-width="${k === 4 ? 4 : 2.2}" stroke-linecap="round"/>`;
+}
+h += `<line x1="20" y1="292" x2="510" y2="292" stroke="var(--ink)" stroke-width="2"/><line x1="20" y1="0" x2="20" y2="292" stroke="var(--ink)" stroke-width="2"/>`;
+h += `<text x="506" y="284" text-anchor="end" style="font-style:italic">V</text><text x="30" y="16" style="font-style:italic">p</text>`;
+$("art").innerHTML = h;
+}
+</script>
+</body>
+</html>

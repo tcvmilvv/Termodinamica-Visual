@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>As leis dos gases</title>
+<meta name="claude:search" content="Simulador do gás perfeito: ajuste quantidade, temperatura e volume de um gás numa caixa com pistão e veja a pressão. Gráficos de Boyle (p por V e p por 1/V), Charles (V por T) e p por T, com isotermas, isóbaras, isócoras e a extrapolação para o zero absoluto.">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/estilo.css">
+</head>
+<body>
+<div class="wrap">
+<nav class="top"></nav>
+<p class="sec">Seção 1.2 · As leis dos gases</p>
+<h1>As leis dos gases</h1>
+<p class="lead">Boyle, Charles e Avogadro descrevem o mesmo gás visto de ângulos diferentes. Mude uma variável e veja as outras responderem.</p>
+
+<div class="stage">
+<div>
+<canvas id="cv" aria-label="Caixa com pistão e moléculas do gás"></canvas>
+<div class="read" id="read"></div>
+</div>
+<div>
+<div class="chips" id="modes" role="radiogroup" aria-label="Gráfico"></div>
+<svg id="g" role="img" aria-label="Gráfico da lei dos gases escolhida"></svg>
+</div>
+</div>
+
+<div class="ctl">
+<div class="rg"><label for="n"><span>Quantidade, <i>n</i></span><output id="on"></output></label><input type="range" id="n" min=".2" max="2" step=".1" value="1"></div>
+<div class="rg"><label for="T"><span>Temperatura, <i>T</i></span><output id="oT"></output></label><input type="range" id="T" min="100" max="800" step="10" value="300"></div>
+<div class="rg"><label for="V"><span>Volume, <i>V</i></span><output id="oV"></output></label><input type="range" id="V" min="2" max="40" step=".5" value="24.5"></div>
+</div>
+
+<p class="eq"><i>pV</i> = <i>nRT</i>, com <i>R</i> = 0,082057 dm³ atm K⁻¹ mol⁻¹. É uma lei limite: vale exatamente quando <i>p</i> → 0.</p>
+
+<aside class="exp"><h2>Experimente</h2><ol>
+<li>No gráfico <i>p</i> × <i>V</i>, mantenha <i>T</i> fixa e reduza o volume à metade. O que acontece com a pressão? E com a frequência das colisões na caixa?</li>
+<li>Passe para <i>p</i> × 1/<i>V</i>. Por que a hipérbole virou uma reta?</li>
+<li>Em <i>V</i> × <i>T</i>, siga as retas tracejadas até o eixo. Todas chegam a <i>V</i> = 0 na mesma temperatura. Qual é ela em °C?</li>
+</ol></aside>
+
+<nav class="pager"></nav>
+</div>
+
+<script src="../assets/comum.js"></script>
+<script>
+{
+const MODES = [["pV", "Boyle: p × V"], ["p1V", "p × 1/V"], ["VT", "Charles: V × T"], ["pT", "p × T"]];
+const S = { n: 1, T: 300, V: 24.5, mode: "pV" };
+const p = () => S.n * RA * S.T / S.V;
+$("modes").innerHTML = MODES.map(([v, t]) => `<label class="chip"><input type="radio" name="mode" value="${v}"${v === S.mode ? " checked" : ""}><span>${t}</span></label>`).join("");
+
+function chart() {
+  const svg = $("g"), P = p(), n = S.n, ymax = nice(Math.max(P * 1.8, 2));
+  let F, h, cur;
+  const it = (T, x0, x1, f, k = 60) => { const a = []; for (let i = 0; i <= k; i++) { const x = x0 + (x1 - x0) * i / k; a.push([x, f(x, T)]); } return a; };
+  if (S.mode === "pV" || S.mode === "p1V") {
+    const inv = S.mode === "p1V";
+    F = frame(svg, inv ? { x0: 0, x1: .5, y0: 0, y1: ymax, xl: "1/<tspan font-style='italic'>V</tspan> / dm⁻³", yl: "<tspan font-style='italic'>p</tspan> / atm" }
+                       : { x0: 0, x1: 40, y0: 0, y1: ymax, xl: "<tspan font-style='italic'>V</tspan> / dm³", yl: "<tspan font-style='italic'>p</tspan> / atm" });
+    h = F.h + `<g ${F.clip}>`;
+    const f = inv ? (x, T) => n * RA * T * x : (x, T) => n * RA * T / x;
+    for (let T = 100; T <= 800; T += 100) h += `<path d="${F.path(it(T, inv ? 0 : .5, inv ? .5 : 40, f))}" fill="none" stroke="${tcolor(T)}" stroke-opacity=".35"/>`;
+    h += `<path d="${F.path(it(S.T, inv ? 0 : .5, inv ? .5 : 40, f, 200))}" fill="none" stroke="${tcolor(S.T)}" stroke-width="3"/></g>`;
+    cur = [inv ? 1 / S.V : S.V, P];
+    h += `<text x="${F.m.l + F.pw - 4}" y="${F.m.t + 16}" text-anchor="end">isotermas, ${fmt(n, 1)} mol</text>`;
+  } else {
+    const isoP = S.mode === "VT";
+    const ytop = isoP ? 40 : ymax;
+    F = frame(svg, { x0: 0, x1: 800, y0: 0, y1: ytop, xs: 100, xl: "<tspan font-style='italic'>T</tspan> / K", yl: isoP ? "<tspan font-style='italic'>V</tspan> / dm³" : "<tspan font-style='italic'>p</tspan> / atm" });
+    h = F.h + `<g ${F.clip}>`;
+    const fam = isoP ? [.5, 1, 2, 4].map(k => k) : [5, 10, 20, 40];
+    const curK = isoP ? P : S.V;
+    const line = (k, w, c, op) => { const sl = n * RA / k; return `<line x1="${F.x(0)}" y1="${F.y(0)}" x2="${F.x(100)}" y2="${F.y(sl * 100)}" stroke="${c}" stroke-width="${w}" stroke-dasharray="4 4" stroke-opacity="${op}"/><line x1="${F.x(100)}" y1="${F.y(sl * 100)}" x2="${F.x(800)}" y2="${F.y(sl * 800)}" stroke="${c}" stroke-width="${w}" stroke-opacity="${op}"/>`; };
+    for (const k of fam) h += line(k, 1.2, "var(--mut)", .5);
+    h += line(curK, 3, "var(--ink)", 1) + `</g>`;
+    h += `<text x="${F.x(0) + 8}" y="${F.y(0) - 10}" style="fill:var(--ink)">0 K = −273,15 °C</text>`;
+    h += `<text x="${F.m.l + F.pw - 4}" y="${F.m.t + 16}" text-anchor="end">${isoP ? "isóbaras (p constante)" : "isócoras (V constante)"}</text>`;
+    cur = isoP ? [S.T, S.V] : [S.T, P];
+  }
+  h += `<circle cx="${F.x(cur[0])}" cy="${F.y(cur[1])}" r="7" fill="${tcolor(S.T)}" stroke="var(--bg)" stroke-width="2.5"/>`;
+  svg.innerHTML = h;
+}
+
+const C = canvasFit($("cv"), .62), parts = makeParts(60);
+function draw(dt) {
+  const { ctx, w, h } = C, ink = col("--ink"), mut = col("--mut");
+  ctx.clearRect(0, 0, w, h);
+  const x0 = 14, top = 18, bot = h - 18, L = w - 60, px = x0 + S.V / 40 * L, N = Math.round(S.n * 30);
+  stepParts(parts, dt, px - x0, bot - top, Math.sqrt(S.T / 300));
+  drawParts(ctx, parts.slice(0, N), x0 + 2, top + 2, px - x0 - 4, bot - top - 4, tcolor(S.T));
+  ctx.strokeStyle = ink; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(w - 8, top); ctx.lineTo(x0, top); ctx.lineTo(x0, bot); ctx.lineTo(w - 8, bot); ctx.stroke();
+  ctx.fillStyle = mut; ctx.fillRect(px, top + 2, 10, bot - top - 4); ctx.fillRect(px + 10, (top + bot) / 2 - 4, w, 8);
+}
+
+function update() {
+  $("on").textContent = fmt(S.n, 1) + " mol"; $("oT").textContent = S.T + " K"; $("oV").textContent = fmt(S.V, 1) + " dm³";
+  $("read").innerHTML = `<div>Pressão<b>${fmt(p(), 2)} atm</b></div><div><i>pV</i><b>${fmt(p() * S.V, 1)} dm³ atm</b></div><div><i>T</i> em Celsius<b>${fmt(S.T - 273.15, 1)} °C</b></div>`;
+  chart();
+}
+document.addEventListener("input", e => {
+  if (e.target.name === "mode") S.mode = e.target.value;
+  else if (e.target.id in S) S[e.target.id] = +e.target.value;
+  update();
+});
+const ro = new ResizeObserver(chart); ro.observe($("g"));
+update();
+loop(draw);
+}
+</script>
+</body>
+</html>

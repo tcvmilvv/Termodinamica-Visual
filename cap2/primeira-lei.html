@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Primeira Lei no diagrama PV</title>
+<meta name="claude:search" content="Simulador interativo da Primeira Lei da Termodinâmica para um gás ideal: escolha o processo (isotérmico, adiabático, isobárico, isocórico, politrópico ou expansão livre) e veja o caminho no diagrama PV, o trabalho como área e o balanço q, w, ΔU e ΔH. Um cilindro com pistão e partículas mostra o gás mudando de volume e temperatura. Compara caminhos reversíveis e irreversíveis em etapas, como um applet de físico-química.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0f1216);--ink:light-dark(#14171c,#e9ebef);--mut:light-dark(#5b6270,#9aa2b1);
+--line:light-dark(#e3e6eb,#262b33);--panel:light-dark(#f4f6f8,#171b21);
+--hot:light-dark(#d23a2a,#ff6a55);--cold:light-dark(#1f5fc4,#5d9bff);--du:light-dark(#b87900,#f0b33a);--dh:light-dark(#6b7280,#a3abb8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-inline:max(4vw,16px);max-width:1320px;margin-inline:auto}
+header{padding-block:28px 12px}
+h1{font:800 clamp(30px,4.4vw,46px)/1.05 Archivo,Inter,sans-serif;margin:0 0 8px;letter-spacing:-.01em}
+h2{font:600 18px/1.2 Archivo,Inter,sans-serif;margin:0 0 10px}
+header p{margin:0;color:var(--mut);max-width:68ch}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 6px}
+button,.chip span{font:500 15px Inter,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:10px 14px;min-height:44px;cursor:pointer}
+button:hover,.chip span:hover{border-color:var(--mut)}
+button:focus-visible,input:focus-visible+span,input[type=range]:focus-visible{outline:3px solid var(--cold);outline-offset:2px}
+main{display:grid;gap:20px 28px;grid-template-columns:minmax(0,1fr);grid-template-areas:"chart" "side" "ctl";padding-block:12px 32px}
+@media(min-width:1000px){main{grid-template-columns:300px minmax(0,1fr) 340px;grid-template-areas:"ctl chart side"}}
+@media(min-width:700px) and (max-width:999px){main{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"chart chart" "side ctl"}}
+#chartbox{grid-area:chart}#side{grid-area:side}#ctl{grid-area:ctl}
+svg{display:block;width:100%}
+svg text{font:13px Inter,sans-serif;fill:var(--mut)}
+.play{display:flex;align-items:center;gap:12px;margin-top:8px;flex-wrap:wrap}
+.play input{flex:1 1 160px}
+#now{color:var(--mut);font-variant-numeric:tabular-nums;font-size:15px}
+fieldset{border:0;padding:0;margin:0 0 16px}
+legend{font:600 14px Inter,sans-serif;margin-bottom:8px;padding:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip input{position:absolute;opacity:0;width:1px;height:1px}
+.chip span{display:inline-flex;align-items:center;padding:8px 12px;font-size:14px}
+.chip input:checked+span{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.rg{margin-bottom:14px}
+.rg label{display:flex;justify-content:space-between;gap:8px;font-size:14px}
+.rg output{font-weight:600;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:28px;accent-color:var(--ink)}
+.hint{font-size:13px;color:var(--mut);margin:2px 0 0}
+canvas{display:block;width:100%;height:210px}
+.bal{margin:14px 0 6px}
+.row{display:grid;grid-template-columns:44px minmax(0,1fr) 88px;align-items:center;gap:8px;margin-bottom:6px;font-variant-numeric:tabular-nums}
+.row b{font-weight:600}
+.trk{position:relative;height:18px;background:var(--panel);border-radius:3px}
+.trk::after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--mut)}
+.bar{position:absolute;top:0;bottom:0;border-radius:2px}
+.row span:last-child{text-align:right}
+.check{font-size:14px;color:var(--mut);margin:4px 0 14px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:15px}
+th,td{text-align:right;padding:6px 4px;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:600;font-size:13px;color:var(--mut)}
+.note{background:var(--panel);border-radius:8px;padding:14px 16px;margin-top:16px;font-size:15px}
+.note p{margin:0 0 6px}.note p:last-child{margin:0}
+.warn{color:var(--hot);font-weight:500}
+.ent{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px;font-size:15px;font-variant-numeric:tabular-nums}
+.ent b{font-size:20px;display:block}
+footer{color:var(--mut);font-size:14px;padding-block:8px 32px;border-top:1px solid var(--line)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="band">
+<h1>Primeira Lei no diagrama PV</h1>
+<p>Escolha um processo para 1 mol de gás ideal. O caminho no diagrama, o pistão e o balanço de energia respondem juntos. Convenção IUPAC: Δ<i>U</i> = <i>q</i> + <i>w</i>, onde <i>w</i> é o trabalho feito <em>sobre</em> o sistema.</p>
+<div class="presets" id="presets"></div>
+</header>
+
+<main class="band">
+<section id="chartbox" aria-label="Diagrama PV">
+<svg id="pv" role="img" aria-label="Diagrama pressão por volume com isotermas e o caminho do processo"></svg>
+<div class="play">
+<button id="go" type="button">Executar processo</button>
+<input id="prog" type="range" min="0" max="1000" value="1000" aria-label="Progresso do processo">
+</div>
+<div id="now"></div>
+<div class="note" id="note"></div>
+</section>
+
+<section id="side" aria-label="Cilindro e balanço de energia">
+<canvas id="cyl" aria-label="Cilindro com pistão e moléculas do gás"></canvas>
+<div class="bal" id="bal"></div>
+<div class="check" id="check"></div>
+<table>
+<thead><tr><th>Estado</th><th><i>P</i> / bar</th><th><i>V</i> / L</th><th><i>T</i> / K</th></tr></thead>
+<tbody id="states"></tbody>
+</table>
+<div class="ent" id="ent"></div>
+</section>
+
+<section id="ctl" aria-label="Parâmetros">
+<fieldset><legend>Processo</legend><div class="chips" id="procs"></div></fieldset>
+<fieldset><legend>Gás</legend><div class="chips">
+<label class="chip"><input type="radio" name="gas" value="mono" checked><span>Monoatômico (He, Ar)</span></label>
+<label class="chip"><input type="radio" name="gas" value="di"><span>Diatômico (N₂, O₂)</span></label>
+</div></fieldset>
+<div id="ranges"></div>
+</section>
+</main>
+
+<footer class="band">Protótipo do módulo “Primeira Lei” de um material de apoio para Termodinâmica Clássica. Gás ideal com <i>C<sub>V,m</sub></i> constante; <i>R</i> = 8,314 J K⁻¹ mol⁻¹.</footer>
+
+<span id="probe" hidden></span>
+<script>
+{
+const R=8.314, VMAX=65;
+const PROCS=[["isoT","Isotérmico"],["adi","Adiabático"],["isoP","Isobárico"],["isoV","Isocórico"],["poly","Politrópico"],["livre","Expansão livre"]];
+const RANGES=[
+ ["n","Quantidade, n","mol",.5,3,.1,["isoT","adi","isoP","isoV","poly","livre"]],
+ ["T1","Temperatura inicial, T₁","K",100,1000,10,["isoT","adi","isoP","isoV","poly","livre"]],
+ ["V1","Volume inicial, V₁","L",2,60,1,["isoT","adi","isoP","isoV","poly","livre"]],
+ ["V2","Volume final, V₂","L",2,60,1,["isoT","adi","isoP","poly","livre"]],
+ ["T2","Temperatura final, T₂","K",100,1000,10,["isoV"]],
+ ["k","Expoente politrópico, k","",0,3,.05,["poly"]],
+ ["N","Número de etapas","",1,41,1,["isoT","adi"]]
+];
+const PRESETS=[
+ ["Expansão isotérmica reversível",{proc:"isoT",T1:300,V1:10,V2:40,N:41,n:1}],
+ ["A mesma expansão em 1 etapa",{proc:"isoT",T1:300,V1:10,V2:40,N:1,n:1}],
+ ["Compressão adiabática",{proc:"adi",T1:300,V1:40,V2:10,N:41,n:1}],
+ ["Aquecimento a pressão constante",{proc:"isoP",T1:300,V1:10,V2:30,n:1}],
+ ["Expansão livre (Joule)",{proc:"livre",T1:300,V1:10,V2:40,n:1}]
+];
+const S={proc:"isoT",gas:"mono",n:1,T1:300,V1:10,V2:40,T2:600,k:1.3,N:41};
+const $=id=>document.getElementById(id);
+const fmt=(x,d=2)=>Number.isFinite(x)?x.toLocaleString("pt-BR",{minimumFractionDigits:d,maximumFractionDigits:d}):"—";
+const sgn=(x,d=2)=>(x>0.0005?"+":"")+fmt(x,d);
+
+$("procs").innerHTML=PROCS.map(([v,t])=>`<label class="chip"><input type="radio" name="proc" value="${v}"${v===S.proc?" checked":""}><span>${t}</span></label>`).join("");
+$("ranges").innerHTML=RANGES.map(([id,lab,u,mi,ma,st,sh])=>`<div class="rg" data-show="${sh.join(" ")}"><label for="${id}"><span>${lab}</span><output id="o${id}"></output></label><input type="range" id="${id}" min="${mi}" max="${ma}" step="${st}" value="${S[id]}">${id==="k"?'<p class="hint" id="khint"></p>':id==="N"?'<p class="hint">Etapas contra pressão externa constante. No extremo direito, o caminho reversível.</p>':""}</div>`).join("");
+$("presets").innerHTML=PRESETS.map(([t],i)=>`<button type="button" data-p="${i}">${t}</button>`).join("");
+
+function compute(s){
+ const n=s.n,Cv=s.gas==="mono"?1.5*R:2.5*R,Cp=Cv+R,g=Cp/Cv;
+ const P=(T,V)=>n*R*T/(100*V);
+ const T1=s.T1,V1=s.V1;let V2=s.proc==="isoV"?V1:s.V2,T2,frames,w,rev=null,wrev=null,irr=false,msg="";
+ const N=s.N>40?0:s.N;
+ const curve=f=>{const a=[];for(let i=0;i<=100;i++){const V=V1+(V2-V1)*i/100,T=f(V);a.push({V,T,P:P(T,V)})}return a};
+ const stepped=next=>{const fr=[{V:V1,T:T1,P:P(T1,V1)}];let wt=0,Tp=T1,Vp=V1;
+  for(let i=1;i<=N;i++){const Vi=V1*(V2/V1)**(i/N),Ti=next(Tp,Vi,Vi-Vp);if(!(Ti>0)||!Number.isFinite(Ti))return null;
+   const Pe=P(Ti,Vi);fr.push({V:Vp,T:Tp,P:Pe});
+   for(let j=1;j<=12;j++)fr.push({V:Vp+(Vi-Vp)*j/12,T:Tp+(Ti-Tp)*j/12,P:Pe});
+   wt+=-Pe*100*(Vi-Vp);Tp=Ti;Vp=Vi}
+  return{frames:fr,w:wt,T2:Tp}};
+ switch(s.proc){
+  case"isoT":{const c=curve(()=>T1);wrev=-n*R*T1*Math.log(V2/V1);T2=T1;
+   if(!N){frames=c;w=wrev}else{irr=true;rev=c;({frames,w}=stepped(()=>T1))}break}
+  case"adi":{const f=V=>T1*(V1/V)**(g-1),c=curve(f);
+   if(!N){frames=c;T2=f(V2);w=n*Cv*(T2-T1)}
+   else{irr=true;rev=c;wrev=n*Cv*(f(V2)-T1);
+    const r=stepped((Tp,Vi,dV)=>{const den=Cv+R*dV/Vi;return den>0?Cv*Tp/den:NaN});
+    if(!r){msg=`Impossível em ${N} etapa${N>1?"s":""}: numa compressão adiabática súbita, a razão V<sub>antes</sub>/V<sub>depois</sub> de cada etapa não pode passar de C<sub>p,m</sub>/R = ${fmt(Cp/R,1)}. A pressão externa necessária tenderia ao infinito. Aumente o número de etapas.`;
+     return{ok:false,msg,P1:P(T1,V1),T1,V1,frames:[{V:V1,T:T1,P:P(T1,V1)}],rev,Cv,Cp,g,n}}
+    ({frames,w,T2}=r)}break}
+  case"isoP":{const P1=P(T1,V1);frames=curve(V=>T1*V/V1);T2=T1*V2/V1;w=-P1*100*(V2-V1);break}
+  case"isoV":{T2=s.T2;frames=[];for(let i=0;i<=100;i++){const T=T1+(T2-T1)*i/100;frames.push({V:V1,T,P:P(T,V1)})}w=0;break}
+  case"poly":{const k=s.k,f=V=>T1*(V1/V)**(k-1);frames=curve(f);T2=f(V2);w=Math.abs(k-1)<1e-9?-n*R*T1*Math.log(V2/V1):n*R*(T2-T1)/(k-1);break}
+  case"livre":{T2=T1;frames=[];for(let i=0;i<=100;i++)frames.push({V:V1+(V2-V1)*i/100,T:T1,P:null});w=0;irr=true;break}
+ }
+ const dU=n*Cv*(T2-T1),q=dU-w,dH=n*Cp*(T2-T1),dS=n*Cv*Math.log(T2/T1)+n*R*Math.log(V2/V1);
+ const dSu=s.proc==="isoT"?dS-q/T1:(s.proc==="adi"||s.proc==="livre")?dS:null;
+ return{ok:true,n,Cv,Cp,g,T1,V1,P1:P(T1,V1),T2,V2,P2:P(T2,V2),q,w,dU,dH,dS,dSu,frames,rev,wrev,irr}
+}
+
+let C=compute(S),prog=1,playing=false;
+
+function mix(t){t=Math.max(0,Math.min(1,(t-100)/900));const a=[37,99,201],b=[214,58,42];return`rgb(${a.map((v,i)=>Math.round(v+(b[i]-v)*t)).join(",")})`}
+function nice(x){const e=10**Math.floor(Math.log10(x)),m=x/e;return(m<=1?1:m<=2?2:m<=2.5?2.5:m<=5?5:10)*e}
+
+function drawPV(){
+ const svg=$("pv"),W=svg.clientWidth||600,H=Math.round(Math.min(Math.max(W*.66,300),500));
+ svg.setAttribute("viewBox",`0 0 ${W} ${H}`);svg.style.height=H+"px";
+ const m={l:52,r:58,t:14,b:46},pw=W-m.l-m.r,ph=H-m.t-m.b;
+ const ps=C.frames.map(f=>f.P).filter(p=>p!=null).concat([C.P1,C.ok?C.P2:0]);
+ const Pmax=nice(Math.max(...ps)*1.2);
+ const x=v=>m.l+v/VMAX*pw,y=p=>m.t+ph-p/Pmax*ph;
+ let h=`<defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--ink)"/></marker><clipPath id="cp"><rect x="${m.l}" y="${m.t}" width="${pw}" height="${ph}"/></clipPath></defs>`;
+ const ys=nice(Pmax/5);
+ for(let p=0;p<=Pmax+1e-9;p+=ys)h+=`<line x1="${m.l}" x2="${m.l+pw}" y1="${y(p)}" y2="${y(p)}" stroke="var(--line)"/><text x="${m.l-8}" y="${y(p)+4}" text-anchor="end">${fmt(p,ys<1?1:0)}</text>`;
+ for(let v=0;v<=60;v+=10)h+=`<text x="${x(v)}" y="${m.t+ph+20}" text-anchor="middle">${v}</text>`;
+ h+=`<line x1="${m.l}" x2="${m.l+pw}" y1="${y(0)}" y2="${y(0)}" stroke="var(--mut)"/><line x1="${m.l}" x2="${m.l}" y1="${m.t}" y2="${y(0)}" stroke="var(--mut)"/>`;
+ h+=`<text x="${m.l+pw}" y="${H-6}" text-anchor="end"><tspan font-style="italic">V</tspan> / L</text><text x="${m.l+4}" y="${m.t+12}"><tspan font-style="italic">P</tspan> / bar</text>`;
+ let lastY=-99;h+=`<g clip-path="url(#cp)">`;
+ const labels=[];
+ for(let T=100;T<=1000;T+=100){const Vs=Math.max(.3,C.n*R*T/(100*Pmax));let d="";
+  for(let i=0;i<=60;i++){const V=Vs+(VMAX-Vs)*i/60;d+=(i?"L":"M")+x(V).toFixed(1)+" "+y(C.n*R*T/(100*V)).toFixed(1)}
+  h+=`<path d="${d}" fill="none" stroke="${mix(T)}" stroke-opacity=".38"/>`;
+  const ly=y(C.n*R*T/(100*VMAX));if(ly-lastY>14&&ly>m.t+6){labels.push(`<text x="${m.l+pw+4}" y="${ly+4}" style="fill:${mix(T)}">${T} K</text>`);lastY=ly}}
+ const F=C.frames,pts=F.filter(f=>f.P!=null);
+ if(C.ok&&pts.length&&S.proc!=="isoV"){
+  const poly=pts.map(f=>x(f.V).toFixed(1)+","+y(f.P).toFixed(1)).join(" ");
+  h+=`<polygon points="${poly} ${x(pts.at(-1).V)},${y(0)} ${x(pts[0].V)},${y(0)}" fill="var(--cold)" fill-opacity=".14"/>`}
+ if(C.rev){h+=`<path d="${C.rev.map((f,i)=>(i?"L":"M")+x(f.V).toFixed(1)+" "+y(f.P).toFixed(1)).join("")}" fill="none" stroke="var(--mut)" stroke-width="1.5" stroke-dasharray="5 4"/>`;
+  const mid=C.rev[60];h+=`<text x="${x(mid.V)+6}" y="${y(mid.P)-8}">reversível</text>`}
+ if(C.ok){
+  if(S.proc==="livre")h+=`<line x1="${x(C.V1)}" y1="${y(C.P1)}" x2="${x(C.V2)}" y2="${y(C.P2)}" stroke="var(--ink)" stroke-width="2" stroke-dasharray="2 6" stroke-linecap="round" marker-end="url(#ar)"/><text x="${x((C.V1+C.V2)/2)}" y="${y((C.P1+C.P2)/2)-12}" text-anchor="middle">sem caminho definido: estados intermediários não são de equilíbrio</text>`;
+  else h+=`<path d="${pts.map((f,i)=>(i?"L":"M")+x(f.V).toFixed(1)+" "+y(f.P).toFixed(1)).join("")}" fill="none" stroke="var(--ink)" stroke-width="2.5" marker-end="url(#ar)"/>`;
+  if(C.irr&&S.proc!=="livre"){const f=pts[Math.min(14,pts.length-1)];h+=`<text x="${x(f.V)+6}" y="${y(f.P)+18}" style="fill:var(--ink)">P<tspan baseline-shift="sub" font-size="10">ext</tspan></text>`}
+  if(S.proc!=="isoV"&&S.proc!=="livre"&&Math.abs(C.V2-C.V1)>3){const xm=x((C.V1+C.V2)/2),pm=pts[Math.floor(pts.length/2)].P;
+   if(y(0)-y(pm)>40)h+=`<text x="${xm}" y="${(y(0)+y(pm))/2+16}" text-anchor="middle" style="fill:var(--cold)">área = |w|</text>`}
+ }
+ h+=`</g>`+labels.join("");
+ const st=(v,p,l,dx)=>`<circle cx="${x(v)}" cy="${y(p)}" r="6" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/><text x="${x(v)+dx}" y="${y(p)-10}" text-anchor="middle" style="fill:var(--ink);font-weight:600">${l}</text>`;
+ h+=st(C.V1,C.P1,"1",0);if(C.ok)h+=st(C.V2,C.P2,"2",0);
+ const cur=frameAt();if(cur&&cur.P!=null&&prog<1)h+=`<circle cx="${x(cur.V)}" cy="${y(cur.P)}" r="7" fill="${mix(cur.T)}" stroke="var(--bg)" stroke-width="2"/>`;
+ svg.innerHTML=h;
+}
+const ro=new ResizeObserver(()=>{drawPV();sizeCyl()});ro.observe($("pv"));
+
+function frameAt(){const F=C.frames;return F[Math.round(prog*(F.length-1))]}
+
+const probe=$("probe");
+const col=v=>{probe.style.color=`var(${v})`;probe.hidden=false;const c=getComputedStyle(probe).color;probe.hidden=true;return c};
+const cyl=$("cyl"),ctx=cyl.getContext("2d");let CW=300,CH=210;
+function sizeCyl(){const r=devicePixelRatio||1;CW=cyl.clientWidth||300;CH=cyl.clientHeight||210;cyl.width=CW*r;cyl.height=CH*r;ctx.setTransform(r,0,0,r,0,0)}
+const parts=Array.from({length:46},()=>({x:Math.random(),y:Math.random(),a:Math.random()*6.283}));
+const still=matchMedia("(prefers-reduced-motion: reduce)");
+function drawCyl(dt){
+ const f=frameAt()||{V:S.V1,T:S.T1},ink=col("--ink"),mut=col("--mut"),hot=col("--hot"),cold=col("--cold");
+ ctx.clearRect(0,0,CW,CH);ctx.font="13px Inter,sans-serif";
+ const x0=14,L=CW-50,top=22,bot=122,px=x0+f.V/VMAX*L,gc=mix(f.T);
+ ctx.fillStyle=gc;ctx.globalAlpha=.16;ctx.fillRect(x0,top,px-x0,bot-top);ctx.globalAlpha=1;
+ const sp=Math.sqrt(f.T/300)*(still.matches?0:1);
+ for(const p of parts){p.x+=Math.cos(p.a)*sp*dt*90/Math.max(px-x0,20);p.y+=Math.sin(p.a)*sp*dt*90/(bot-top);
+  if(p.x<0||p.x>1){p.a=Math.PI-p.a;p.x=Math.max(0,Math.min(1,p.x))}if(p.y<0||p.y>1){p.a=-p.a;p.y=Math.max(0,Math.min(1,p.y))}
+  ctx.beginPath();ctx.arc(x0+4+p.x*(px-x0-8),top+4+p.y*(bot-top-8),3,0,6.283);ctx.fillStyle=gc;ctx.fill()}
+ ctx.strokeStyle=ink;ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(x0+L+20,top);ctx.lineTo(x0,top);ctx.lineTo(x0,bot);ctx.lineTo(x0+L+20,bot);ctx.stroke();
+ if(S.proc==="livre"){ctx.setLineDash([4,4]);ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(px,top);ctx.lineTo(px,bot);ctx.stroke();ctx.setLineDash([]);
+  if(x0+L-px>60){ctx.fillStyle=mut;ctx.textAlign="center";ctx.fillText("vácuo",(px+x0+L)/2,(top+bot)/2+4)}}
+ else{ctx.fillStyle=mut;ctx.fillRect(px,top+2,9,bot-top-4);ctx.fillRect(px+9,(top+bot)/2-3,CW-px,6)}
+ ctx.textAlign="left";ctx.fillStyle=ink;ctx.fillText(`${fmt(f.T,0)} K`,x0+8,top+16);
+ const by=bot+30,proc=S.proc,q=C.q||0;
+ if(proc==="adi"||proc==="livre"){ctx.strokeStyle=mut;ctx.lineWidth=1;for(let i=x0;i<x0+L;i+=8){ctx.beginPath();ctx.moveTo(i,by+26);ctx.lineTo(i+14,by);ctx.stroke()}
+  ctx.fillStyle=col("--bg");ctx.fillRect(x0+10,by+5,190,18);ctx.fillStyle=ink;ctx.fillText("Paredes adiabáticas: q = 0",x0+14,by+18)}
+ else{const rc=proc==="isoT"?mix(S.T1):q>=0?hot:cold;ctx.fillStyle=rc;ctx.globalAlpha=.85;ctx.fillRect(x0,by,L,28);ctx.globalAlpha=1;ctx.fillStyle="#fff";
+  ctx.fillText(proc==="isoT"?`Reservatório térmico a ${S.T1} K`:q>=0?"Fonte quente: o gás recebe calor":"Fonte fria: o gás cede calor",x0+10,by+19);
+  if(Math.abs(q)>1){ctx.strokeStyle=q>0?hot:cold;ctx.fillStyle=ctx.strokeStyle;ctx.lineWidth=2.5;
+   for(const t of[.2,.45,.7]){const ax=x0+L*t,a=q>0?by-2:bot+4,b=q>0?bot+4:by-2;ctx.beginPath();ctx.moveTo(ax,a);ctx.lineTo(ax,b);ctx.stroke();
+    const d=q>0?-1:1;ctx.beginPath();ctx.moveTo(ax-5,b-d*7);ctx.lineTo(ax+5,b-d*7);ctx.lineTo(ax,b);ctx.fill()}}}
+}
+
+function panel(){
+ const c=C;
+ $("now").innerHTML="";
+ const rows=[["q","Calor",c.q,"--hot"],["w","Trabalho",c.w,"--cold"],["ΔU","Energia interna",c.dU,"--du"],["ΔH","Entalpia",c.dH,"--dh"]];
+ const mx=Math.max(...rows.map(r=>Math.abs(r[2]||0)),1);
+ $("bal").innerHTML=c.ok?rows.map(([s,t,v,cv])=>{const w=Math.abs(v)/mx*50;return`<div class="row" title="${t}"><b><i>${s}</i></b><div class="trk"><div class="bar" style="background:var(${cv});width:${w}%;left:${v>=0?50:50-w}%"></div></div><span>${sgn(v/1000)} kJ</span></div>`}).join(""):"";
+ $("check").innerHTML=c.ok?`<i>q</i> + <i>w</i> = ${sgn(c.q/1000)} ${c.w<0?"−":"+"} ${fmt(Math.abs(c.w)/1000)} = ${sgn((c.q+c.w)/1000)} kJ = Δ<i>U</i>`+(c.wrev!=null&&c.irr?`<br>No caminho reversível, <i>w</i> seria ${sgn(c.wrev/1000)} kJ.`:""):"";
+ $("states").innerHTML=`<tr><td>1</td><td>${fmt(c.P1)}</td><td>${fmt(c.V1,1)}</td><td>${fmt(c.T1,0)}</td></tr>`+(c.ok?`<tr><td>2</td><td>${fmt(c.P2)}</td><td>${fmt(c.V2,1)}</td><td>${fmt(c.T2,0)}</td></tr>`:"");
+ $("ent").innerHTML=c.ok?`<div>Δ<i>S</i> do sistema<b>${sgn(c.dS)} J/K</b></div>`+(c.dSu!=null?`<div>Δ<i>S</i> do universo<b>${sgn(c.dSu)} J/K</b></div>`:""):"";
+ const g=fmt(c.g,2);
+ const T={
+  isoT:"<p><b>Temperatura constante.</b> Para o gás ideal, <i>U</i> depende só de <i>T</i>, então Δ<i>U</i> = 0 e <i>q</i> = −<i>w</i>: todo o trabalho realizado pelo gás vem do calor do reservatório.</p><p>Reversível: <i>w</i> = −<i>nRT</i> ln(<i>V</i>₂/<i>V</i>₁). Em etapas contra <i>P</i><sub>ext</sub> constante, a área sob a escada é menor na expansão (e maior na compressão). Aumente o número de etapas e veja o trabalho convergir para o reversível, o máximo que o gás pode realizar.</p>",
+  adi:`<p><b>Sem troca de calor.</b> Com <i>q</i> = 0, o trabalho muda diretamente a energia interna: Δ<i>U</i> = <i>w</i> = <i>nC<sub>V,m</sub></i>Δ<i>T</i>. Na expansão o gás esfria; na compressão, aquece.</p><p>Reversível: <i>TV</i><sup>γ−1</sup> = constante, com γ = ${g}. A curva adiabática é mais íngreme que as isotermas porque atravessa temperaturas diferentes. Com etapas irreversíveis o estado final muda e Δ<i>S</i> &gt; 0.</p>`,
+  isoP:"<p><b>Pressão constante.</b> <i>w</i> = −<i>P</i>Δ<i>V</i> e <i>q</i> = Δ<i>H</i> = <i>nC<sub>p,m</sub></i>Δ<i>T</i>. É por isso que a entalpia é a função útil para processos em recipiente aberto, como as reações em bancada.</p><p>Parte do calor vira trabalho de expansão: <i>q</i> &gt; Δ<i>U</i> quando o gás se expande.</p>",
+  isoV:"<p><b>Volume constante.</b> Sem variação de volume não há trabalho de expansão: <i>w</i> = 0 e <i>q</i> = Δ<i>U</i> = <i>nC<sub>V,m</sub></i>Δ<i>T</i>. É o que um calorímetro de bomba mede.</p><p>No diagrama PV o caminho é vertical e a área sob ele é nula.</p>",
+  poly:`<p><b>Politrópico:</b> <i>PV<sup>k</sup></i> = constante. Este processo reúne todos os outros como casos particulares: <i>k</i> = 0 é isobárico, <i>k</i> = 1 isotérmico, <i>k</i> = γ = ${g} adiabático e <i>k</i> → ∞ isocórico.</p><p>Varie <i>k</i> e observe o caminho girar entre esses limites.</p>`,
+  livre:"<p><b>Expansão contra o vácuo (Joule).</b> Com <i>P</i><sub>ext</sub> = 0 o gás não realiza trabalho, e as paredes adiabáticas dão <i>q</i> = 0. Logo Δ<i>U</i> = 0 e, para o gás ideal, <i>T</i> não muda.</p><p>Mesmo sem troca de energia, o processo é espontâneo e irreversível: Δ<i>S</i> = <i>nR</i> ln(<i>V</i>₂/<i>V</i>₁) &gt; 0. É a deixa para a Segunda Lei.</p>"};
+ $("note").innerHTML=(c.ok?"":`<p class="warn">${c.msg}</p>`)+T[S.proc];
+ $("khint").innerHTML=`Para este gás, γ = ${g}`;
+}
+
+function nowText(){const f=frameAt();if(!f||!C.ok){$("now").textContent="";return}
+ $("now").innerHTML=(f.P!=null?`${C.irr&&S.proc!=="livre"?"<i>P</i><sub>ext</sub>":"<i>P</i>"} = ${fmt(f.P)} bar · `:"")+`<i>V</i> = ${fmt(f.V,1)} L · <i>T</i> = ${fmt(f.T,0)} K`}
+
+function syncUI(){
+ for(const [id,,u,,,st] of RANGES){const el=$(id);el.value=S[id];
+  $("o"+id).textContent=id==="N"&&S.N>40?"∞ (reversível)":fmt(S[id],st<1?(st<.1?2:1):0)+(u?" "+u:"")}
+ for(const r of document.querySelectorAll(".rg"))r.hidden=!r.dataset.show.split(" ").includes(S.proc);
+ for(const r of document.querySelectorAll("input[name=proc]"))r.checked=r.value===S.proc;
+ for(const r of document.querySelectorAll("input[name=gas]"))r.checked=r.value===S.gas;
+}
+function update(){C=compute(S);syncUI();panel();drawPV();nowText()}
+
+document.addEventListener("input",e=>{const t=e.target;
+ if(t.name==="proc"||t.name==="gas"){S[t.name]=t.value;prog=1;playing=false;update();return}
+ if(t.id==="prog"){prog=t.value/1000;playing=false;drawPV();nowText();return}
+ if(t.id in S){S[t.id]=+t.value;prog=1;$("prog").value=1000;update()}});
+$("presets").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;Object.assign(S,PRESETS[b.dataset.p][1]);prog=0;playing=true;update()});
+$("go").addEventListener("click",()=>{prog=0;playing=true});
+
+let last=performance.now();
+function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;
+ if(playing){prog=Math.min(1,prog+dt/3.5);$("prog").value=Math.round(prog*1000);drawPV();nowText();if(prog>=1)playing=false}
+ drawCyl(dt);requestAnimationFrame(loop)}
+sizeCyl();update();requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
