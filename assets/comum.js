@@ -170,16 +170,17 @@ const CAP1 = [
   { a: "van-der-waals.html", s: "1.4", c: "Van der Waals", t: "Van der Waals e o ponto crítico", g: "Se as moléculas se atraem, um gás comprimido pode virar líquido. Quando?" }
 ];
 const CAP2 = [{ a: "primeira-lei.html", s: "2", c: "Primeira Lei", t: "A Primeira Lei no diagrama pV", g: "Já sabemos onde o gás está. Quanto custa, em energia, levá-lo de um estado a outro?" }];
-// Capítulo 0: revisão de conceitos. Só os tópicos com `ok` já têm página.
+// Capítulo 0: revisão de conceitos. Só os tópicos com `a` (arquivo) já têm página.
 const CAP0 = [
-  { s: "0.1", c: "Força e pressão", t: "Força e pressão", ok: true },
+  { s: "0.1", c: "Força e pressão", t: "Força e pressão", a: "forca-pressao.html", g: "Um gás sustenta um peso. De onde vem a força que ele faz?" },
   { s: "0.2", c: "Temperatura", t: "Temperatura", g: "O gás aquecido ergueu o peso, e a pressão não mudou. O que a temperatura mede, afinal?" },
-  { s: "0.3", c: "Trabalho e calor", t: "Trabalho e calor" },
-  { s: "0.4", c: "Energia e conservação", t: "Energia mecânica e conservação" }
+  { s: "0.3", c: "Trabalho e calor", t: "Trabalho e calor", g: "Erguer um peso é trabalho; aquecer é calor. Qual a diferença, se os dois mudam o gás?" },
+  { s: "0.4", c: "Energia e conservação", t: "Energia mecânica e conservação", g: "Trabalho e calor são energia em trânsito. Para onde ela vai, e quanto se conserva?" }
 ];
 document.addEventListener("DOMContentLoaded", () => {
   const top = document.querySelector(".trilha"), fim = document.querySelector(".passa"); if (!top) return;
-  top.innerHTML = `<a href="index.html">Termodinâmica visual</a><ol aria-label="Capítulo 0, revisão">${CAP0.map((p, i) => `<li>${p.ok ? `<a href="index.html"${i === 0 ? ' aria-current="page"' : ""}>${p.s} ${p.c}</a>` : `<span class="nao" title="Em construção">${p.s} ${p.c}</span>`}</li>`).join("")}</ol>`;
-  const n = CAP0[1];
-  fim.innerHTML = `<div class="w"><p>${n.g}</p><div><small>Próximo tópico, em construção</small><span style="display:block;font-weight:800;font-size:24px;line-height:1.15;padding-block:8px">${n.s} ${n.t}</span></div></div>`;
+  const aq = location.pathname.split("/").pop(), i = Math.max(0, CAP0.findIndex(p => p.a === aq));
+  top.innerHTML = `<a href="../index.html">Termodinâmica visual</a><ol aria-label="Capítulo 0, revisão">${CAP0.map((p, j) => `<li>${p.a ? `<a href="${p.a}"${j === i ? ' aria-current="page"' : ""}>${p.s} ${p.c}</a>` : `<span class="nao" title="Em construção">${p.s} ${p.c}</span>`}</li>`).join("")}</ol>`;
+  const n = CAP0[i + 1]; if (!fim || !n) return;
+  fim.innerHTML = `<div class="w"><p>${n.g}</p><div><small>${n.a ? "Continue em" : "Próximo tópico, em construção"}</small>${n.a ? `<a href="${n.a}">${n.s} ${n.t}</a>` : `<span style="display:block;font-weight:800;font-size:24px;line-height:1.15;padding-block:8px">${n.s} ${n.t}</span>`}</div></div>`;
 });
