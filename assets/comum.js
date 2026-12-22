@@ -170,12 +170,16 @@ const CAP1 = [
   { a: "van-der-waals.html", s: "1.4", c: "Van der Waals", t: "Van der Waals e o ponto crítico", g: "Se as moléculas se atraem, um gás comprimido pode virar líquido. Quando?" }
 ];
 const CAP2 = [{ a: "primeira-lei.html", s: "2", c: "Primeira Lei", t: "A Primeira Lei no diagrama pV", g: "Já sabemos onde o gás está. Quanto custa, em energia, levá-lo de um estado a outro?" }];
+// Capítulo 0: revisão de conceitos. Só os tópicos com `ok` já têm página.
+const CAP0 = [
+  { s: "0.1", c: "Força e pressão", t: "Força e pressão", ok: true },
+  { s: "0.2", c: "Temperatura", t: "Temperatura", g: "O gás aquecido ergueu o peso, e a pressão não mudou. O que a temperatura mede, afinal?" },
+  { s: "0.3", c: "Trabalho e calor", t: "Trabalho e calor" },
+  { s: "0.4", c: "Energia e conservação", t: "Energia mecânica e conservação" }
+];
 document.addEventListener("DOMContentLoaded", () => {
   const top = document.querySelector(".trilha"), fim = document.querySelector(".passa"); if (!top) return;
-  const aq = location.pathname.split("/").pop(), c2 = CAP2.some(p => p.a === aq), L = c2 ? CAP2 : CAP1, i = Math.max(0, L.findIndex(p => p.a === aq));
-  top.innerHTML = `<a href="../index.html">Termodinâmica visual</a><ol aria-label="${c2 ? "Capítulo 2" : "Capítulo 1"}">${L.map((p, j) => `<li><a href="${p.a}"${j === i ? ' aria-current="page"' : ""}>${p.s} ${p.c}</a></li>`).join("")}</ol>`;
-  const at = top.querySelector("[aria-current]"), ol = top.querySelector("ol"); ol.scrollLeft = at.offsetLeft - ol.offsetLeft - 20;
-  const n = L[i + 1] || (c2 ? null : CAP2[0]);
-  fim.innerHTML = n ? `<div class="w"><p>${n.g}</p><div><small>${L[i + 1] ? "Continue em" : "Capítulo 2, rascunho"}</small><a href="${L[i + 1] ? "" : "../cap2/"}${n.a}">${n.t}</a></div></div>`
-    : `<div class="w"><p>O mapa do gás reúne os tópicos num único diagrama.</p><div><small>Voltar ao</small><a href="../index.html">Mapa do gás</a></div></div>`;
+  top.innerHTML = `<a href="index.html">Termodinâmica visual</a><ol aria-label="Capítulo 0, revisão">${CAP0.map((p, i) => `<li>${p.ok ? `<a href="index.html"${i === 0 ? ' aria-current="page"' : ""}>${p.s} ${p.c}</a>` : `<span class="nao" title="Em construção">${p.s} ${p.c}</span>`}</li>`).join("")}</ol>`;
+  const n = CAP0[1];
+  fim.innerHTML = `<div class="w"><p>${n.g}</p><div><small>Próximo tópico, em construção</small><span style="display:block;font-weight:800;font-size:24px;line-height:1.15;padding-block:8px">${n.s} ${n.t}</span></div></div>`;
 });

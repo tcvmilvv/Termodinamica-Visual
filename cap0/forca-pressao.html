@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Força e pressão</title>
+<meta name="claude:search" content="Simulação de revisão sobre força e pressão: um gás num cilindro vertical sustenta blocos sobre um pistão. Mude a massa, a área do pistão e a temperatura e veja a pressão p = F/A, a altura do pistão e as colisões das moléculas contra ele. Um gráfico de pressão por área acompanha, e um roteiro pede previsões antes de cada teste.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../assets/estilo.css">
+<style>
+.fig{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:20px;align-items:start}
+#cv{height:440px}
+.eq .ctl{flex-basis:170px}
+.sob .rg{flex:1 1 240px;max-width:340px}.sob .rg label{display:flex;justify-content:space-between;font-size:16px}
+.lei{display:flex;flex-wrap:wrap;gap:4px 28px;margin-top:4px}.lei div{font-size:16px;color:var(--mut)}.lei b{display:block;font-size:22px;color:var(--ink);font-weight:700;font-variant-numeric:lining-nums tabular-nums}
+@media(max-width:720px){.fig{grid-template-columns:minmax(0,1fr)}#cv{height:380px}}
+</style>
+</head>
+<body>
+<nav class="trilha w" aria-label="Capítulo"></nav>
+<main class="banca w">
+<div>
+<header class="abre"><h1>Força e pressão</h1>
+<p>Pressão é força dividida pela área em que ela atua. Num gás, essa força vem de um número enorme de colisões das moléculas contra a parede.</p></header>
+
+<div class="eq">
+<div class="t"><div class="val"><span class="sy"><i>p</i></span><output id="op"></output></div></div>
+<span class="op">=</span>
+<div class="t ctl"><div class="val"><span class="sy"><i>F</i></span><output id="oF"></output></div><div class="rg"><label for="m" id="lm"></label><input type="range" id="m" min="4" max="20" step="2"></div></div>
+<span class="op">/</span>
+<div class="t ctl"><div class="val"><span class="sy"><i>A</i></span><output id="oA"></output></div><div class="rg"><label for="A">área do pistão</label><input type="range" id="A" min="20" max="100" step="5"></div></div>
+</div>
+
+<div class="fig">
+<canvas id="cv" role="img" aria-label="Cilindro vertical com gás, um pistão e blocos de massa em cima. A cor do gás indica a temperatura; marcas brancas sob o pistão são colisões de moléculas."></canvas>
+<div><svg id="g" role="img" aria-label="Pressão em função da área do pistão, uma curva para cada massa"></svg></div>
+</div>
+
+<div class="sob">
+<div class="rg"><label for="T"><span><i>T</i>, temperatura do gás</span><output id="oT"></output></label><input type="range" id="T" min="150" max="700" step="10"></div>
+<div class="lei" id="lei"></div>
+</div>
+<p class="leg">Há vácuo acima do pistão, e o pistão não tem massa: só os blocos pesam, com <i>g</i> = 9,81 m s⁻². O gás é 0,020 mol de N<sub>2</sub>. Unidades do SI: 1 Pa = 1 N m⁻², e 1 atm = 101,325 kPa.</p>
+</div>
+<aside class="rot" id="rot"></aside>
+</main>
+<footer class="passa"></footer>
+
+<script src="../assets/comum.js"></script>
+<script>
+{
+const g = 9.81, n = .020, HM = 1.4;          // altura máxima desenhada, em m
+const S = { m: 10, A: 50, T: 300 };
+let hv = null; const flash = [];
+const F = () => S.m * g, P = () => F() / (S.A * 1e-4), H = () => n * R * S.T / F();   // h = V/A = nRT/(mg)
+
+function chart() {
+  const svg = $("g"), Hc = $("cv").clientHeight || 440;
+  const Fr = frame(svg, { H: Hc, x0: 0, x1: 105, y0: 0, y1: 100, xs: 20, ys: 20, xl: v_("A") + " / cm²", yl: v_("p") + " / kPa", r: 50 });
+  let h = Fr.h + `<g ${Fr.clip}>`;
+  const curva = m => Array.from({ length: 90 }, (_, i) => { const A = 8 + i * 1.1; return [A, m * g / (A * 1e-4) / 1000]; });
+  for (let m = 4; m <= 20; m += 2) if (m !== S.m) h += `<path d="${Fr.path(curva(m))}" fill="none" stroke="var(--mut)" stroke-opacity=".4" stroke-width="1.5"/>`;
+  h += `<rect x="${Fr.x(20)}" y="${Fr.m.t}" width="${Fr.x(100) - Fr.x(20)}" height="${Fr.ph}" fill="var(--campo)" opacity=".5"/>`;
+  h += `<path d="${Fr.path(curva(S.m))}" fill="none" stroke="var(--ink)" stroke-width="4"/></g>`;
+  for (const m of [4, 20]) { h += `<text x="${Fr.x(105) + 6}" y="${Fr.y(m * g / .0105 / 1000) + 5}">${m} kg</text>`; }
+  const pk = P() / 1000, Ax = S.A;
+  h += `<text class="f" x="${Fr.x(Ax) + 14}" y="${Fr.y(pk) - 12}" style="stroke:var(--bg);stroke-width:5;paint-order:stroke">${S.m} kg, ${fmt(F(), 1)} N</text>`;
+  h += `<path d="M${Fr.m.l} ${Fr.y(pk)}H${Fr.x(Ax)}V${Fr.y(0)}" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="2 5"/>` + ponto(Fr.x(Ax), Fr.y(pk), tcolor(S.T));
+  svg.innerHTML = h;
+}
+
+const C = canvasFit($("cv")), parts = makeParts(60);
+function draw(dt) {
+  const { ctx, w, h } = C, ink = col("--ink"), bg = col("--bg"), mut = col("--mut");
+  ctx.clearRect(0, 0, w, h);
+  const chao = h - 30, s = (chao - 150) / HM, xa = 44, wc = w - xa - 10, wp = Math.max(S.A / 100 * wc, 30), cx = xa + 10 + (wc - 10) / 2, x0 = cx - wp / 2;
+  const alvo = H(); hv = hv === null || still.matches ? alvo : hv + (alvo - hv) * Math.min(1, dt * 5);
+  const hp = Math.min(hv, HM) * s, yp = chao - hp, fora = hv > HM + .005;
+  // eixo de altura
+  ctx.strokeStyle = ink; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(xa, chao); ctx.lineTo(xa, chao - HM * s); ctx.stroke();
+  ctx.fillStyle = mut; ctx.font = '15px "Alegreya Sans",sans-serif'; ctx.textAlign = "right"; ctx.textBaseline = "middle";
+  for (let v = 0; v <= HM + 1e-9; v += .2) { const y = chao - v * s; ctx.fillRect(xa - 5, y - .75, 5, 1.5); ctx.fillText(fmt(v, 1), xa - 8, y); }
+  ctx.textAlign = "left"; ctx.fillStyle = ink; ctx.fillText("altura / m", 2, chao - HM * s - 22);
+  // gás
+  ctx.fillStyle = tcolor(S.T); ctx.fillRect(x0, yp, wp, hp);
+  stepParts(parts, dt, wp, hp, veloc("N2", S.T));
+  for (const p of parts) if (p.v === 0 && !still.matches) { flash.push({ x: x0 + 6 + p.u * (wp - 12), t: 0 }); p.v = 1e-6; }
+  drawParts(ctx, parts, "N2", x0, yp, wp, hp, { r: 3 });
+  for (let i = flash.length - 1; i >= 0; i--) { const f = flash[i]; f.t += dt; if (f.t > .3) { flash.splice(i, 1); continue; } ctx.fillStyle = `rgba(255,255,255,${1 - f.t / .3})`; ctx.fillRect(f.x - 5, yp + 1, 10, 4); }
+  // pistão e blocos
+  ctx.fillStyle = ink; ctx.fillRect(x0, yp - 10, wp, 10);
+  const nb = S.m / 2, bw = Math.min(wp - 8, 64), bh = 11;
+  for (let i = 0; i < nb; i++) { const y = yp - 10 - (i + 1) * bh; ctx.fillStyle = bg; ctx.fillRect(cx - bw / 2, y, bw, bh); ctx.strokeStyle = ink; ctx.lineWidth = 2; ctx.strokeRect(cx - bw / 2 + 1, y + 1, bw - 2, bh - 2); }
+  ctx.fillStyle = ink; ctx.font = '700 16px "Alegreya Sans",sans-serif'; ctx.textAlign = wp > 120 ? "left" : "left";
+  ctx.fillText(`${S.m} kg`, cx + bw / 2 + 8, yp - 10 - nb * bh / 2);
+  // cilindro
+  const topo = Math.max(Math.min(yp - 10 - nb * bh - 14, chao - HM * s), 22);
+  ctx.strokeStyle = ink; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x0 - 2, topo); ctx.lineTo(x0 - 2, chao + 2); ctx.lineTo(x0 + wp + 2, chao + 2); ctx.lineTo(x0 + wp + 2, topo); ctx.stroke();
+  ctx.fillStyle = mut; ctx.font = '15px "Alegreya Sans",sans-serif'; ctx.textAlign = "center"; ctx.fillText(fora ? `o pistão subiria até ${fmt(H(), 2)} m` : "vácuo", cx, topo - 10 > 8 ? topo - 10 : topo + 10);
+  ctx.fillText(`${S.A} cm²`, cx, chao + 18);
+}
+
+function update() {
+  for (const k in S) $(k).value = S[k];
+  const p = P();
+  $("op").textContent = fmt(p / 1000, 1) + " kPa"; $("oF").textContent = fmt(F(), 1) + " N"; $("lm").textContent = `massa sobre o pistão, ${S.m} kg`; $("oA").textContent = S.A + " cm²"; $("oT").textContent = S.T + " K";
+  $("lei").innerHTML = `<div>Pressão em atm<b>${fmt(p / 101325, 3)} atm</b></div><div>Altura do pistão<b>${fmt(H() * 100, 1)} cm</b></div><div>Volume do gás<b>${fmt(H() * S.A / 10, 2)} dm³</b></div>`;
+  poeT(S.T); chart(); ver();
+}
+const poe = o => { Object.assign(S, { m: 10, A: 50, T: 300 }, o); update(); };
+const ver = roteiro([
+  { t: "Mais peso", q: "Com 4 kg sobre o pistão, você passa para 8 kg. A pressão do gás…", op: ["dobra", "fica igual", "cai à metade"], c: 0, prep: () => poe({ m: 4 }),
+    faca: "Aumente a massa para 8 kg e observe a pressão, a altura do pistão e as marcas de colisão.", visto: () => S.m === 8 && S.A === 50 && S.T === 300,
+    pq: "A força dobrou, de 39,2 para 78,5 N, sobre a mesma área: a pressão foi de 7,8 para 15,7 kPa. O pistão desceu até a metade da altura. Com as moléculas mais juntas, há mais colisões em cada centímetro quadrado do pistão, e é isso que sustenta o peso maior." },
+  { t: "Menos área", q: "Os 10 kg agora estão num pistão com metade da área. A altura em que o pistão para…", op: ["sobe", "fica igual", "desce"], c: 1, prep: () => poe({ A: 60 }),
+    faca: "Reduza a área de 60 para 30 cm² e compare a altura antes e depois.", visto: () => S.A === 30 && S.m === 10 && S.T === 300,
+    pq: "A pressão dobrou, porque a mesma força ficou concentrada em metade da área. Mas o volume caiu à metade junto com a área, e a altura não mudou: <i>h</i> = <i>V</i>/<i>A</i> = <i>nRT</i>/<i>mg</i>. A pressão depende da área; a altura que o gás sustenta depende só do peso." },
+  { t: "Aquecer", q: "Você aquece o gás de 300 K para 600 K, com o mesmo peso em cima. A pressão do gás…", op: ["dobra", "fica igual", "cai à metade"], c: 1, prep: () => poe({}),
+    faca: "Leve a temperatura até 600 K e acompanhe a pressão e o pistão.", visto: () => S.T >= 600 && S.m === 10 && S.A === 50,
+    pq: "A pressão é decidida por quem está em cima: <i>mg</i>/<i>A</i> não mudou. O gás mais quente empurrou o pistão para cima até a pressão voltar ao mesmo valor, e ergueu os blocos no caminho. Erguer um peso é realizar trabalho, assunto dos próximos tópicos." }
+]);
+document.addEventListener("input", e => { if (e.target.id in S) { S[e.target.id] = +e.target.value; update(); } });
+trilhoT($("T"), 150, 700);
+new ResizeObserver(chart).observe($("g"));
+update(); loop(draw);
+}
+</script>
+</body>
+</html>

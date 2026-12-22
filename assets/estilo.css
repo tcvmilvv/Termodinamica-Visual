@@ -23,6 +23,7 @@ a{color:inherit}
 .trilha li{flex:none}
 .trilha li a{display:block;padding:9px 12px;text-decoration:none;color:var(--mut);border-bottom:4px solid transparent}
 .trilha li a:hover{color:var(--ink)}
+.trilha li .nao{display:block;padding:9px 12px;color:var(--mut);opacity:.55;border-bottom:4px solid transparent}
 .trilha li a[aria-current]{color:var(--ink);font-weight:700;border-color:var(--T)}
 
 /* A bancada: figura à esquerda, roteiro à direita */
