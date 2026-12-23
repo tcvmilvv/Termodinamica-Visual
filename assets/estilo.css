@@ -3,7 +3,7 @@
 :root{color-scheme:light dark;
 --bg:light-dark(#fff,#17131f);--ink:light-dark(#1b1626,#f3f0f8);--mut:light-dark(#615a70,#aca4bd);
 --line:light-dark(#e2dfe8,#383145);--campo:light-dark(#f3f1f6,#221c2d);
---sol:#ffcf33;--T:#4a39c4;--lado:340px}
+--sol:#ffcf33;--T:#6531b4;--lado:340px}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -16,9 +16,14 @@ h1{font-weight:800;font-size:clamp(34px,4vw,50px);line-height:1;letter-spacing:-
 a{color:inherit}
 :focus-visible{outline:3px solid var(--T);outline-offset:3px;border-radius:4px}
 
+/* Marca. Averia Serif Libre só no nome do site; o resto é Alegreya Sans */
+.logo{display:block;flex:none;aspect-ratio:57.65/63.85}.logo svg{height:100%}
+.logo path:first-child{transition:fill .15s}
+
 /* Trilha do capítulo */
 .trilha{display:flex;align-items:center;gap:6px 26px;padding-block:12px;font-size:17px}
-.trilha>a{font-weight:800;text-decoration:none;flex:none}
+.trilha>a{display:flex;align-items:center;gap:10px;font:700 19px/1.1 "Averia Serif Libre",Georgia,serif;text-decoration:none;flex:none}
+.trilha .logo{height:36px}
 .trilha ol{display:flex;gap:4px;list-style:none;margin:0 0 0 auto;padding:0;overflow-x:auto;scrollbar-width:none}
 .trilha li{flex:none}
 .trilha li a{display:block;padding:9px 12px;text-decoration:none;color:var(--mut);border-bottom:4px solid transparent}

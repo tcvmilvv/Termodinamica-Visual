@@ -8,8 +8,14 @@
 <link rel="stylesheet" href="assets/estilo.css">
 <style>
 .abre{padding-block:clamp(36px,6vw,72px) 0;margin:0}
-.abre h1{font-size:clamp(44px,6vw,72px);line-height:.95}
-.abre p{max-width:52ch}
+.nome{--tam:clamp(26px,9vw,68px);display:flex;align-items:center;gap:clamp(14px,2.2vw,28px)}
+.nome .logo{height:calc(var(--tam)*2.16)}
+.nome h1{font:400 var(--tam)/1.08 "Averia Serif Libre",Georgia,serif;letter-spacing:-.01em;color:var(--mut)}
+.nome h1 b{display:block;font-weight:700;color:var(--ink)}
+.escala{display:flex;align-items:center;gap:16px;max-width:420px;margin-top:18px}
+.escala input{flex:1}
+.escala output{flex:none;width:5.6em;font-size:19px}.escala output i{font-size:21px}
+.abre p{max-width:52ch;margin-top:10px}
 .cap{padding-block:40px 16px}.cap:last-child{padding-bottom:56px}
 .cap h2{font-weight:800;font-size:clamp(28px,3vw,38px);line-height:1.05}
 .cap>p{color:var(--mut);font-size:20px;margin:6px 0 18px;max-width:62ch}
@@ -26,7 +32,9 @@
 </head>
 <body>
 <main class="w">
-<header class="abre"><h1>Termodinâmica visual</h1>
+<header class="abre">
+<div class="nome"><span class="logo" id="logo"></span><h1>Termodinâmica <b>visual</b></h1></div>
+<div class="escala"><input type="range" id="T" min="150" max="700" step="1" value="300" aria-label="Temperatura do gás no logo, em kelvin"><output id="oT" for="T"></output></div>
 <p>Simulações curtas para acompanhar as aulas de Termodinâmica Clássica. Cada página trata de uma ideia: preveja, mexa no sistema e confira.</p></header>
 <section class="cap"><h2>Capítulo 0. Revisão de conceitos</h2>
 <p>O que a termodinâmica pega emprestado da mecânica, antes de começar.</p>
@@ -41,6 +49,10 @@
 <script src="assets/comum.js"></script>
 <script>
 {
+// Cabeçalho: a temperatura escolhida colore o recipiente
+$("logo").innerHTML = LOGO; trilhoT($("T"), 150, 700);
+const aquece = () => { const T = +$("T").value; poeT(T); $("oT").innerHTML = `<i>T</i> = ${T} K`; $("T").setAttribute("aria-valuetext", `${T} K`); };
+$("T").addEventListener("input", aquece); aquece();
 const lista = (L, pasta, pronto) => L.map(p => { const ok = pronto && p.a, c = `<span class="s">${p.s}</span><span class="g">${p.g}</span><span class="n"><b>${p.t}</b>${ok ? "Abrir a simulação" : "Em construção"}</span>`; return `<li>${ok ? `<a href="${pasta}/${p.a}">${c}</a>` : `<span class="item">${c}</span>`}</li>`; }).join("");
 $("c0").innerHTML = lista(CAP0, "cap0", true); $("c1").innerHTML = lista(CAP1, "cap1", false); $("c2").innerHTML = lista(CAP2, "cap2", false);
 }

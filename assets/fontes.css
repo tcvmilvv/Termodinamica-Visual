@@ -12,3 +12,5 @@
 @font-face{font-family:"Alegreya Sans";font-weight:800;font-style:normal;font-display:swap;src:url(fontes/alegreya-sans-greek-800-normal.woff2) format("woff2");unicode-range:U+0370-03FF}
 @font-face{font-family:"Alegreya";font-weight:500;font-style:normal;font-display:swap;src:url(fontes/alegreya-greek-500-normal.woff2) format("woff2");unicode-range:U+0370-03FF}
 @font-face{font-family:"Alegreya";font-weight:500;font-style:italic;font-display:swap;src:url(fontes/alegreya-greek-500-italic.woff2) format("woff2");unicode-range:U+0370-03FF}
+@font-face{font-family:"Averia Serif Libre";font-weight:400;font-style:normal;font-display:swap;src:url(fontes/averia-serif-libre-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Averia Serif Libre";font-weight:700;font-style:normal;font-display:swap;src:url(fontes/averia-serif-libre-latin-700-normal.woff2) format("woff2")}
