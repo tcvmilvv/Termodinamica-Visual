@@ -106,7 +106,7 @@ ver = roteiro([
   { t: "Com atrito", q: "Com atrito (<i>μ</i> = 0,10), até que altura o bloco sobe do outro lado?", op: ["Até 1,5 m", "Menos de 1,5 m", "Depende da massa do bloco"], c: 1, prep: () => poe({ mu: .1 }),
     faca: "Solte o bloco e observe a linha da energia mecânica enquanto ele desce e sobe.", visto: () => viradas.some(X => X > 0),
     pq: "A cada trecho percorrido, o atrito tira energia mecânica, e a linha tracejada desce. O bloco só sobe até a altura em que a energia que sobrou é toda potencial. A massa não importa: o peso e a força de atrito crescem juntos." },
-  { t: "Para onde foi", q: "Com atrito, o bloco acaba parado no fundo. Os 14,7 J de energia mecânica que ele tinha…", op: ["foram destruídos pelo atrito", "viraram energia interna do bloco e da pista", "ficaram guardados como energia potencial"], c: 1, prep: () => poe({ mu: .1 }),
+  { t: "Para onde foi", q: "Com atrito, o bloco acaba parado no fundo. Os 14,7 J de energia mecânica que ele tinha…", op: ["deixaram de existir por causa do atrito", "viraram energia interna do bloco e da pista", "ficaram guardados como energia potencial"], c: 1, prep: () => poe({ mu: .1 }),
     faca: "Solte o bloco e espere até ele parar. Acompanhe a faixa de energia perdida no alto do gráfico.", visto: () => parado,
     pq: "A energia mecânica chegou a zero, mas nada sumiu: o atrito aqueceu o bloco e a pista, como a pá aquecia o gás no tópico 0.3. Um bloco de alumínio de 1 kg esquentaria só 0,016 K, fácil de não notar. Para que a conservação da energia volte a valer, é preciso contar a energia interna. É o que faz a Primeira Lei." }
 ]);
