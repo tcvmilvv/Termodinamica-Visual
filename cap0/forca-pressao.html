@@ -103,7 +103,7 @@ function update() {
   for (const k in S) $(k).value = S[k];
   const p = P();
   $("op").textContent = fmt(p / 1000, 1) + " kPa"; $("oF").textContent = fmt(F(), 1) + " N"; $("lm").textContent = `massa sobre o pistão, ${S.m} kg`; $("oA").textContent = S.A + " cm²"; $("oT").textContent = S.T + " K";
-  $("lei").innerHTML = `<div>Pressão em atm<b>${fmt(p / 101325, 3)} atm</b></div><div>Altura do pistão<b>${fmt(H() * 100, 1)} cm</b></div><div>Volume do gás<b>${fmt(H() * S.A / 10, 2)} dm³</b></div>`;
+  $("lei").innerHTML = `<div>Altura do pistão<b>${fmt(H() * 100, 1)} cm</b></div><div>Volume do gás<b>${fmt(H() * S.A / 10, 2)} dm³</b></div>`;
   poeT(S.T); chart(); ver();
 }
 const poe = o => { Object.assign(S, { m: 10, A: 50, T: 300 }, o); update(); };

@@ -43,7 +43,7 @@
 <p>O que a termodinâmica pega emprestado da mecânica, antes de começar.</p>
 <ul class="perc" id="c0"></ul></section>
 <section class="cap"><h2>Capítulo 1. As propriedades dos gases</h2>
-<p>Do gás perfeito aos gases reais. Em construção.</p>
+<p>Do gás perfeito aos gases reais.</p>
 <ul class="perc" id="c1"></ul></section>
 <section class="cap"><h2>Capítulo 2. A Primeira Lei</h2>
 <p>Trabalho, calor e energia interna. Em construção.</p>
@@ -56,8 +56,8 @@
 $("logo").innerHTML = LOGO; trilhoT($("T"), 150, 700);
 const aquece = () => { const T = +$("T").value; poeT(T); $("oT").style.setProperty("--f", (T - 150) / 550); $("oT").innerHTML = `<i>T</i> = ${T} K`; $("T").setAttribute("aria-valuetext", `${T} K`); };
 $("T").addEventListener("input", aquece); aquece();
-const lista = (L, pasta, pronto) => L.map(p => { const ok = pronto && p.a, c = `<span class="s">${p.s}</span><span class="g">${p.g}</span><span class="n"><b>${p.t}</b>${ok ? "Abrir a simulação" : "Em construção"}</span>`; return `<li>${ok ? `<a href="${pasta}/${p.a}">${c}</a>` : `<span class="item">${c}</span>`}</li>`; }).join("");
-$("c0").innerHTML = lista(CAP0, "cap0", true); $("c1").innerHTML = lista(CAP1, "cap1", false); $("c2").innerHTML = lista(CAP2, "cap2", false);
+const lista = (L, pasta, pronto) => L.map(p => { const ok = pronto && p.a && p.pronto !== false, c = `<span class="s">${p.s}</span><span class="g">${p.g}</span><span class="n"><b>${p.t}</b>${ok ? "Abrir a simulação" : "Em construção"}</span>`; return `<li>${ok ? `<a href="${pasta}/${p.a}">${c}</a>` : `<span class="item">${c}</span>`}</li>`; }).join("");
+$("c0").innerHTML = lista(CAP0, "cap0", true); $("c1").innerHTML = lista(CAP1, "cap1", true); $("c2").innerHTML = lista(CAP2, "cap2", true);
 }
 </script>
 </body>

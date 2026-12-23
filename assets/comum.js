@@ -169,12 +169,12 @@ function roteiro(passos) {
 // ---------- Percurso do capítulo. A pergunta `g` abre a página; aparece no índice e na passagem da página anterior.
 const CAP1 = [
   { a: "equilibrio.html", s: "1.1", c: "Equilíbrio", t: "Pressão, temperatura e equilíbrio", g: "Dois gases se encostam. Quando eles param de mudar?" },
-  { a: "gas-perfeito.html", s: "1.2", c: "Gás perfeito", t: "As leis dos gases", g: "Pressão, volume e temperatura mudam juntos. Que regra os prende?" },
-  { a: "misturas.html", s: "1.2", c: "Misturas", t: "Misturas e pressões parciais", g: "A regra não pergunta qual é o gás. E se houver vários no mesmo recipiente?" },
-  { a: "fator-z.html", s: "1.3", c: "Fator Z", t: "O fator de compressibilidade", g: "Até aqui as moléculas não se atraíam nem ocupavam espaço. Quanto isso custa?" },
-  { a: "van-der-waals.html", s: "1.4", c: "Van der Waals", t: "Van der Waals e o ponto crítico", g: "Se as moléculas se atraem, um gás comprimido pode virar líquido. Quando?" }
+  { a: "gas-perfeito.html", pronto: false, s: "1.2", c: "Gás perfeito", t: "As leis dos gases", g: "Pressão, volume e temperatura mudam juntos. Que regra os prende?" },
+  { a: "misturas.html", pronto: false, s: "1.3", c: "Misturas", t: "Misturas e pressões parciais", g: "A regra não pergunta qual é o gás. E se houver vários no mesmo recipiente?" },
+  { a: "fator-z.html", pronto: false, s: "1.4", c: "Fator Z", t: "O fator de compressibilidade", g: "Até aqui as moléculas não se atraíam nem ocupavam espaço. Quanto isso custa?" },
+  { a: "van-der-waals.html", pronto: false, s: "1.5", c: "Van der Waals", t: "Van der Waals e o ponto crítico", g: "Se as moléculas se atraem, um gás comprimido pode virar líquido. Quando?" }
 ];
-const CAP2 = [{ a: "primeira-lei.html", s: "2.1", c: "Primeira Lei", t: "A Primeira Lei", g: "O atrito tirou energia mecânica e nada sumiu. Como contar a energia que foi para dentro dos corpos?" }];
+const CAP2 = [{ a: "primeira-lei.html", pronto: false, s: "2.1", c: "Primeira Lei", t: "A Primeira Lei", g: "O atrito tirou energia mecânica e nada sumiu. Como contar a energia que foi para dentro dos corpos?" }];
 // Capítulo 0: revisão de conceitos. Só os tópicos com `a` (arquivo) já têm página.
 const CAP0 = [
   { s: "0.1", c: "Força e pressão", t: "Força e pressão", a: "forca-pressao.html", g: "Um gás sustenta um peso. De onde vem a força que ele faz?" },
@@ -182,11 +182,18 @@ const CAP0 = [
   { s: "0.3", c: "Trabalho e calor", t: "Trabalho e calor", a: "trabalho-calor.html", g: "Erguer um peso é trabalho; aquecer é calor. Qual a diferença, se os dois mudam o gás?" },
   { s: "0.4", c: "Energia mecânica", t: "Energia mecânica", a: "energia-mecanica.html", g: "Trabalho e calor são energia em trânsito. Na mecânica, a energia se conserva sempre?" }
 ];
+const CAPS = [["cap0", "Capítulo 0, revisão", CAP0], ["cap1", "Capítulo 1, gases", CAP1], ["cap2", "Capítulo 2, Primeira Lei", CAP2]];
+const pronto = p => p.a && p.pronto !== false;
+// Texto de passagem quando a página é a última do capítulo
+const PONTE = { cap1: "Para contar a energia que vai para dentro dos corpos, o primeiro passo é conhecer bem o sistema mais simples: o gás." };
 document.addEventListener("DOMContentLoaded", () => {
   const top = document.querySelector(".trilha"), fim = document.querySelector(".passa"); if (!top) return;
-  const aq = location.pathname.split("/").pop(), i = Math.max(0, CAP0.findIndex(p => p.a === aq));
-  top.innerHTML = `<a href="../index.html"><span class="logo">${LOGO}</span>Termodinâmica visual</a><ol aria-label="Capítulo 0, revisão">${CAP0.map((p, j) => `<li>${p.a ? `<a href="${p.a}"${j === i ? ' aria-current="page"' : ""}>${p.s} ${p.c}</a>` : `<span class="nao" title="Em construção">${p.s} ${p.c}</span>`}</li>`).join("")}</ol>`;
-  const n = CAP0[i + 1]; if (!fim) return;
-  if (!n) { fim.innerHTML = `<div class="w"><p>Para contar a energia que vai para dentro dos corpos, o primeiro passo é conhecer bem o sistema mais simples: o gás.</p><div><small>Próximo capítulo, em construção</small><span style="display:block;font-weight:800;font-size:24px;line-height:1.15;padding-block:8px">1. As propriedades dos gases</span></div></div>`; return; }
-  fim.innerHTML = `<div class="w"><p>${n.g}</p><div><small>${n.a ? "Continue em" : "Próximo tópico, em construção"}</small>${n.a ? `<a href="${n.a}">${n.s} ${n.t}</a>` : `<span style="display:block;font-weight:800;font-size:24px;line-height:1.15;padding-block:8px">${n.s} ${n.t}</span>`}</div></div>`;
+  const partes = location.pathname.split("/"), aq = partes.at(-1), ci = Math.max(0, CAPS.findIndex(c => c[0] === partes.at(-2))), [, nomeCap, L] = CAPS[ci];
+  const i = Math.max(0, L.findIndex(p => p.a === aq));
+  top.innerHTML = `<a href="../index.html"><span class="logo">${LOGO}</span>Termodinâmica visual</a><ol aria-label="${nomeCap}">${L.map((p, j) => `<li>${pronto(p) ? `<a href="${p.a}"${j === i ? ' aria-current="page"' : ""}>${p.s} ${p.c}</a>` : `<span class="nao" title="Em construção">${p.s} ${p.c}</span>`}</li>`).join("")}</ol>`;
+  if (!fim) return;
+  const prox = L[i + 1], cap = CAPS[ci + 1], n = prox || cap?.[2][0], pasta = prox ? "" : `../${cap?.[0]}/`;
+  if (!n) { fim.innerHTML = `<div class="w"><p>Fim do material disponível até agora.</p><div><small>Voltar ao</small><a href="../index.html">Início</a></div></div>`; return; }
+  const titulo = `${n.s} ${n.t}`, rot = prox ? (pronto(n) ? "Continue em" : "Próximo tópico, em construção") : (pronto(n) ? "Próximo capítulo" : "Próximo capítulo, em construção");
+  fim.innerHTML = `<div class="w"><p>${prox ? n.g : PONTE[cap[0]] || n.g}</p><div><small>${rot}</small>${pronto(n) ? `<a href="${pasta}${n.a}">${titulo}</a>` : `<span style="display:block;font-weight:800;font-size:24px;line-height:1.15;padding-block:8px">${titulo}</span>`}</div></div>`;
 });

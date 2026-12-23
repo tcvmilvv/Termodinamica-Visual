@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Pressão, temperatura e equilíbrio</title>
+<meta name="claude:search" content="Simulação de dois gases separados por uma parede que pode ser móvel e diatérmica. A cor de cada lado é a temperatura do gás; dois gráficos acompanham pressões e temperaturas no tempo até se encontrarem. Um roteiro pede a previsão do aluno antes de cada teste.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../assets/estilo.css">
+<style>
+.lados{display:grid;grid-template-columns:minmax(0,1fr) 210px minmax(0,1fr);gap:10px 30px;align-items:end;margin-bottom:14px}
+.lado{display:grid;gap:8px 18px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.lado .mat{grid-column:1/-1;font-size:25px;line-height:1.1;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.lado output{font-size:19px;font-family:"Alegreya Sans",sans-serif;margin-left:auto}
+.rg{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline}.rg output{font-size:16px}.rg label{font-size:16px}
+.par{display:grid;gap:6px}.par .ops{display:grid}.par .ops span{width:100%}.par p{font-size:16px;color:var(--mut);text-align:center}
+#cv{height:230px}
+.dois{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 24px;margin-top:20px}
+.dois h2{font-size:19px;line-height:1.2;font-weight:700}
+@media(max-width:820px){.lados{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 18px}.par{grid-column:1/-1;grid-row:2}.par .ops{grid-template-columns:repeat(2,minmax(0,1fr))}.lado{grid-template-columns:minmax(0,1fr);align-self:start}.lado .mat{font-size:21px}.lado output{margin-left:0}}
+@media(max-width:560px){.dois{grid-template-columns:minmax(0,1fr)}#cv{height:180px}}
+</style>
+</head>
+<body>
+<nav class="trilha w" aria-label="Capítulo"></nav>
+<main class="banca w">
+<div>
+<header class="abre"><h1>Pressão, temperatura e equilíbrio</h1>
+<p>Uma parede separa dois gases. Se ela desliza, quem manda é a pressão. Se ela conduz calor, quem manda é a temperatura.</p></header>
+
+<div class="lados">
+<section class="lado" aria-label="Gás A">
+<div class="mat"><span><i>p</i><sub>A</sub> =</span><span class="frac"><span><i>n</i><sub>A</sub><i>RT</i><sub>A</sub></span><span><i>V</i><sub>A</sub></span></span><output id="pa"></output></div>
+<div class="rg"><label for="TA"><i>T</i><sub>A</sub> no início</label><output id="oTA"></output><input type="range" id="TA" min="150" max="700" step="10" value="500"></div>
+<div class="rg"><label><i>n</i><sub>A</sub></label><output>1,0 mol, fixo</output></div>
+</section>
+<section class="par" aria-label="Parede"><p>A parede entre A e B</p><div class="ops">
+<label><input type="checkbox" id="mov" checked><span>desliza</span></label>
+<label><input type="checkbox" id="dia"><span>conduz calor</span></label></div></section>
+<section class="lado" aria-label="Gás B">
+<div class="mat"><span><i>p</i><sub>B</sub> =</span><span class="frac"><span><i>n</i><sub>B</sub><i>RT</i><sub>B</sub></span><span><i>V</i><sub>B</sub></span></span><output id="pb"></output></div>
+<div class="rg"><label for="TB"><i>T</i><sub>B</sub> no início</label><output id="oTB"></output><input type="range" id="TB" min="150" max="700" step="10" value="250"></div>
+<div class="rg"><label for="nB"><i>n</i><sub>B</sub></label><output id="onB"></output><input type="range" id="nB" min=".5" max="2" step=".1" value="1"></div>
+</section>
+</div>
+
+<canvas id="cv" role="img" aria-label="Recipiente com os gases A e B, separados por uma parede. A cor de cada lado indica a temperatura."></canvas>
+<div class="sob"><button type="button" class="cheio" id="go">Soltar a parede</button><button type="button" id="re">Voltar ao início</button><p class="leg" id="fase" style="margin:0"></p></div>
+
+<div class="dois">
+<div><h2 id="hp">Pressões</h2><svg id="gp" role="img" aria-label="Pressões de A e B ao longo do tempo"></svg></div>
+<div><h2 id="ht">Temperaturas</h2><svg id="gt" role="img" aria-label="Temperaturas de A e B ao longo do tempo"></svg></div>
+</div>
+</div>
+<aside class="rot" id="rot"></aside>
+</main>
+<footer class="passa"></footer>
+
+<script src="../assets/comum.js"></script>
+<script>
+{
+const Cv = 1.5 * R, VT = 48;            // gás monoatômico; volume total em dm³
+let S = {}, H = [], anda = false, t = 0;
+const C = canvasFit($("cv")), pA = makeParts(26), pB = makeParts(52);
+const pres = (n, T, V) => n * R * T / V;          // kPa, com V em dm³ (1 J/dm³ = 1 kPa)
+const mov = () => $("mov").checked, dia = () => $("dia").checked;
+
+function reset() {
+  S = { nA: 1, nB: +$("nB").value, TA: +$("TA").value, TB: +$("TB").value, VA: VT / 2 }; t = 0; anda = false; H = []; guarda();
+  $("oTA").textContent = S.TA + " K"; $("oTB").textContent = S.TB + " K"; $("onB").textContent = fmt(S.nB, 1) + " mol";
+  mostra();
+}
+const agora = () => ({ t, a: pres(S.nA, S.TA, S.VA), b: pres(S.nB, S.TB, VT - S.VA), A: S.TA, B: S.TB });
+const guarda = () => H.push(agora());
+const mec = () => { const h = agora(); return Math.abs(h.a - h.b) / Math.max(h.a, h.b) < .006; };
+const ter = () => Math.abs(S.TA - S.TB) < 2;
+
+function physics(dt) {
+  for (let k = 0; k < 4; k++) {
+    const h = dt / 4, VB = VT - S.VA, a = pres(S.nA, S.TA, S.VA), b = pres(S.nB, S.TB, VB);
+    const dV = lim(mov() ? .0888 * (a - b) * h : 0, 2 - S.VA, VT - 2 - S.VA);
+    const q = dia() ? 10 * (S.TB - S.TA) * h : 0;       // J, de B para A
+    const fr = (a - b) * dV / 2;                  // atrito: a energia total se conserva
+    S.TA += (-a * dV + q + fr) / (S.nA * Cv);
+    S.TB += (b * dV - q + fr) / (S.nB * Cv);
+    S.VA += dV;
+  }
+  t += dt; guarda();
+}
+
+function grafico(id, ka, kb, un, d, cor, y1) {
+  const svg = $(id), tf = Math.max(6, t), F = frame(svg, { H: 260, l: 44, r: 78, t: 24, x0: 0, x1: tf, y0: 0, y1, xl: "tempo", yl: un, semx: true });
+  let h = F.h; const u = H.at(-1), passo = Math.max(1, Math.floor(H.length / 160)), P = H.filter((_, i) => i % passo === 0).concat(u);
+  let ya = F.y(u[ka]), yb = F.y(u[kb]); const la = ya, lb = yb;
+  if (Math.abs(ya - yb) < 20) { const m = (ya + yb) / 2, s = ya <= yb ? 1 : -1; ya = m - 10 * s; yb = m + 10 * s; }
+  for (const [k, y, yl, n] of [[ka, la, ya, "A"], [kb, lb, yb, "B"]]) {
+    if (cor) for (let i = 1; i < P.length; i++) h += `<line x1="${F.x(P[i - 1].t)}" y1="${F.y(P[i - 1][k])}" x2="${F.x(P[i].t) + .5}" y2="${F.y(P[i][k])}" stroke="${tlinha(P[i][k])}" stroke-width="4"/>`;
+    else h += `<path d="${F.path(P.map(p => [p.t, p[k]]))}" fill="none" stroke="var(--ink)" stroke-width="${n === "A" ? 4 : 2}"/>`;
+    h += `<circle cx="${F.x(t)}" cy="${y}" r="5" fill="${cor ? tlinha(u[k]) : "var(--ink)"}"/><text class="f" x="${F.x(t) + 11}" y="${yl + 5}">${n} ${fmt(u[k], d)}</text>`;
+  }
+  svg.innerHTML = h;
+}
+function mostra() {
+  const h = agora(), m = mec(), te = ter();
+  $("pa").textContent = fmt(h.a, 1) + " kPa"; $("pb").textContent = fmt(h.b, 1) + " kPa";
+  const pm = Math.max(...H.map(x => Math.max(x.a, x.b)));
+  grafico("gp", "a", "b", "kPa", 1, false, nice(pm * 1.05)); grafico("gt", "A", "B", "K", 0, true, 800);
+  $("hp").textContent = m ? "Pressões iguais: equilíbrio mecânico" : "Pressões diferentes"; $("ht").textContent = te ? "Temperaturas iguais: equilíbrio térmico" : "Temperaturas diferentes";
+  $("go").textContent = anda ? "Pausar" : t > 0 ? "Continuar" : mov() ? "Soltar a parede" : "Começar";
+  $("fase").textContent = (mov() ? "Parede móvel" : "Parede fixa") + (dia() ? " e diatérmica" : " e adiabática") + ".";
+}
+
+function draw(dt) {
+  const { ctx, w, h } = C, ink = col("--ink"), bg = col("--bg"); ctx.clearRect(0, 0, w, h);
+  const x0 = 2, x1 = w - 2, top = 14, bot = h - 14, wx = x0 + S.VA / VT * (x1 - x0), nB = Math.round(26 * S.nB);
+  stepParts(pA, dt, wx - x0, bot - top, veloc("Ar", S.TA) * 1.2); stepParts(pB, dt, x1 - wx, bot - top, veloc("Ar", S.TB) * 1.2);
+  ctx.fillStyle = tcolor(S.TA); ctx.fillRect(x0, top, wx - x0, bot - top); ctx.fillStyle = tcolor(S.TB); ctx.fillRect(wx, top, x1 - wx, bot - top);
+  drawParts(ctx, pA, "Ar", x0 + 2, top, wx - x0 - 10, bot - top); drawParts(ctx, pB.slice(0, nB), "Ar", wx + 8, top, x1 - wx - 10, bot - top);
+  ctx.textBaseline = "middle";
+  const rot = (txt, x, y, al, f, c) => { ctx.font = f; ctx.textAlign = al; const L = ctx.measureText(txt).width + 12; ctx.fillStyle = c; ctx.fillRect(al === "left" ? x - 6 : x - L + 6, y - 15, L, 30); ctx.fillStyle = "#fff"; ctx.fillText(txt, x, y + 1); };
+  const g1 = '800 34px "Alegreya Sans",sans-serif', g2 = '700 17px "Alegreya Sans",sans-serif', cA = tcolor(S.TA), cB = tcolor(S.TB);
+  rot("A", x0 + 14, top + 24, "left", g1, cA); rot("B", x1 - 14, top + 24, "right", g1, cB);
+  rot(fmt(S.VA, 1) + " dm³", x0 + 14, bot - 20, "left", g2, cA); rot(fmt(VT - S.VA, 1) + " dm³", x1 - 14, bot - 20, "right", g2, cB);
+  ctx.strokeStyle = ink; ctx.lineWidth = 4; ctx.strokeRect(x0, top, x1 - x0, bot - top);
+  const e = 14; ctx.fillStyle = ink; ctx.fillRect(wx - e / 2, top, e, bot - top);
+  if (dia()) { ctx.fillStyle = bg; for (let y = top + 8; y < bot - 6; y += 12) ctx.fillRect(wx - e / 2, y, e, 5); }   // aletas: passa calor
+  ctx.fillStyle = ink;
+  if (mov() && (anda || t > 0)) for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(wx + s * 18, 6); ctx.lineTo(wx + s * 8, 1); ctx.lineTo(wx + s * 8, 11); ctx.fill(); }
+  else for (const y of [0, bot]) { ctx.beginPath(); ctx.roundRect(wx - 15, y, 30, 14, 3); ctx.fill(); }              // travas
+}
+
+const poe = (m, d, a, b, n) => { $("mov").checked = m; $("dia").checked = d; $("TA").value = a; $("TB").value = b; $("nB").value = n; reset(); };
+const vai = () => { anda = true; };
+const ver = roteiro([
+  { t: "A parede só desliza", q: "A está a 500 K e B a 250 K. Quando a parede parar, as temperaturas serão iguais?", op: ["Sim", "Não"], c: 1, prep: () => poe(true, false, 500, 250, 1), vai,
+    faca: "Siga o gráfico das pressões até as duas linhas se encontrarem. Depois olhe o das temperaturas.", visto: () => t > 3.5 && mec(),
+    pq: "As pressões se igualaram e a parede parou, mas cada gás ficou com a própria temperatura: a parede adiabática não deixa o calor passar. Equilíbrio mecânico não garante equilíbrio térmico." },
+  { t: "A parede só conduz calor", q: "Agora a parede está presa e B tem 2 mol. As temperaturas vão se igualar. E as pressões?", op: ["Também se igualam", "Continuam diferentes"], c: 1, prep: () => poe(false, true, 500, 250, 2), vai,
+    faca: "Espere as temperaturas se encontrarem e compare as pressões.", visto: () => t > 2 && ter(),
+    pq: "Com o mesmo volume e a mesma temperatura, o lado com o dobro de moléculas tem o dobro da pressão. A parede não se move porque está presa, não porque as forças se equilibram." },
+  { t: "Desliza e conduz", q: "Com as duas liberdades e 2 mol em B, que fração do volume sobra para A?", op: ["Metade", "Um terço", "Depende das temperaturas iniciais"], c: 1, prep: () => poe(true, true, 500, 250, 2), vai,
+    faca: "Espere os dois pares de linhas se encontrarem e leia os volumes no recipiente.", visto: () => t > 3 && ter() && mec(),
+    pq: "No fim, <i>p</i> e <i>T</i> são iguais dos dois lados, então <i>V</i> só depende de <i>n</i>: 1 mol fica com 16 dm³ e 2 mol ficam com 32 dm³. Mude as temperaturas iniciais e repita: o resultado é o mesmo." }
+]);
+for (const id of ["TA", "TB", "nB"]) $(id).addEventListener("input", reset);
+for (const id of ["mov", "dia"]) $(id).addEventListener("change", mostra);
+for (const id of ["TA", "TB"]) trilhoT($(id), 150, 700);
+$("re").addEventListener("click", reset); $("go").addEventListener("click", () => { anda = !anda; mostra(); });
+new ResizeObserver(mostra).observe($("gp"));
+reset();
+loop(dt => { if (anda) { physics(dt); mostra(); if (t > 6 && (mec() || !mov()) && (ter() || !dia())) { anda = false; mostra(); } } poeT((S.TA + S.nB * S.TB) / (1 + S.nB)); draw(dt); ver(); });
+}
+</script>
+</body>
+</html>
