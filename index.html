@@ -7,18 +7,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="assets/estilo.css">
 <style>
-.topo{background:var(--T);color:#fff}
-.topo .w{padding-block:clamp(36px,6vw,72px) 30px;display:grid;gap:18px}
-.topo h1{font-size:clamp(44px,6vw,78px);line-height:.92}
-.topo p{font-size:21px;line-height:1.35;max-width:46ch;font-weight:500}
-.faixa{height:22px}
+.abre{padding-block:clamp(36px,6vw,72px) 0;margin:0}
+.abre h1{font-size:clamp(44px,6vw,72px);line-height:.95}
+.abre p{max-width:52ch}
 .cap{padding-block:40px 56px}
 .cap h2{font-weight:800;font-size:clamp(28px,3vw,38px);line-height:1.05}
 .cap>p{color:var(--mut);font-size:20px;margin:6px 0 18px;max-width:62ch}
 .perc{list-style:none;margin:0;padding:0}
 .perc li>*{display:grid;grid-template-columns:70px minmax(0,1fr) minmax(0,280px);gap:4px 26px;align-items:baseline;text-decoration:none;border-top:1.5px solid var(--line);padding:16px 0}
 .perc li:last-child>*{border-bottom:1.5px solid var(--line)}
-.perc .s{font:500 26px/1 Alegreya,Georgia,serif;font-variant-numeric:lining-nums;color:var(--mut)}
+.perc .s{font:800 24px/1 "Alegreya Sans",Candara,sans-serif;font-variant-numeric:lining-nums}
 .perc .g{font-size:clamp(20px,2vw,24px);line-height:1.25;font-weight:500;text-wrap:pretty}
 .perc .n{font-size:17px;color:var(--mut)}.perc .n b{display:block;color:var(--ink);font-size:19px}
 .perc a:hover .n b{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px}
@@ -27,9 +25,9 @@
 </style>
 </head>
 <body>
-<header class="topo"><div class="w"><h1>Termodinâmica visual</h1><p>Simulações curtas para acompanhar as aulas de Termodinâmica Clássica. Cada página trata de uma ideia: preveja, mexa no sistema e confira.</p></div></header>
-<div class="faixa" id="faixa" aria-hidden="true"></div>
 <main class="w">
+<header class="abre"><h1>Termodinâmica visual</h1>
+<p>Simulações curtas para acompanhar as aulas de Termodinâmica Clássica. Cada página trata de uma ideia: preveja, mexa no sistema e confira.</p></header>
 <section class="cap"><h2>Capítulo 0. Revisão de conceitos</h2>
 <p>O que a termodinâmica pega emprestado da mecânica, antes de começar.</p>
 <ul class="perc" id="c0"></ul></section>
@@ -37,8 +35,6 @@
 <script src="assets/comum.js"></script>
 <script>
 {
-poeT(425);
-$("faixa").style.background = `linear-gradient(90deg,${Array.from({ length: 12 }, (_, i) => tcolor(150 + i * 50)).join(",")})`;
 $("c0").innerHTML = CAP0.map(p => { const c = `<span class="s">${p.s}</span><span class="g">${p.g}</span><span class="n"><b>${p.t}</b>${p.a ? "Abrir a simulação" : "Em construção"}</span>`; return `<li>${p.a ? `<a href="cap0/${p.a}">${c}</a>` : `<span class="item">${c}</span>`}</li>`; }).join("");
 }
 </script>

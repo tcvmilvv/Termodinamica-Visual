@@ -80,7 +80,7 @@ svg .v{font:italic 500 17px Alegreya,Georgia,serif}svg .n{fill:var(--ink)}svg .f
 .rot li{border-top:1.5px solid var(--line);padding:10px 0}
 .rot li.ab{border-color:var(--ink);border-top-width:3px;padding-bottom:22px}
 .cab{display:flex;gap:12px;align-items:baseline;justify-content:flex-start;width:100%;border:0;padding:6px 0;text-align:left;font-size:18px;min-height:40px;color:var(--mut)}
-.cab b{font:500 26px/1 Alegreya,Georgia,serif;width:18px;flex:none}
+.cab b{font:800 22px/1 "Alegreya Sans",Candara,sans-serif;font-variant-numeric:lining-nums;width:18px;flex:none}
 .cab em{margin-left:auto;font-style:normal;font-size:15px;white-space:nowrap}
 .ab .cab{color:var(--ink);font-weight:700}
 .perg{font-size:22px;line-height:1.25;font-weight:500;margin:4px 0 12px;text-wrap:pretty}

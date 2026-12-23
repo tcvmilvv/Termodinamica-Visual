@@ -48,7 +48,7 @@
 <script src="../assets/comum.js"></script>
 <script>
 {
-const g = 9.81, n = .020, HM = 1.4;          // altura máxima desenhada, em m
+const g = 9.81, n = .020, HM = 1.4, HE = 1.6;   // altura máxima do pistão e do eixo, em m
 const S = { m: 10, A: 50, T: 300 };
 let hv = null; const flash = [];
 const F = () => S.m * g, P = () => F() / (S.A * 1e-4), H = () => n * R * S.T / F();   // h = V/A = nRT/(mg)
@@ -72,14 +72,14 @@ const C = canvasFit($("cv")), parts = makeParts(60);
 function draw(dt) {
   const { ctx, w, h } = C, ink = col("--ink"), bg = col("--bg"), mut = col("--mut");
   ctx.clearRect(0, 0, w, h);
-  const chao = h - 30, s = (chao - 150) / HM, xa = 44, wc = w - xa - 10, wp = Math.max(S.A / 100 * wc, 30), cx = xa + 10 + (wc - 10) / 2, x0 = cx - wp / 2;
+  const chao = h - 44, s = (chao - 24) / HE, xa = 44, wc = w - xa - 10, wp = Math.max(S.A / 100 * wc, 30), cx = xa + 10 + (wc - 10) / 2, x0 = cx - wp / 2;
   const alvo = H(); hv = hv === null || still.matches ? alvo : hv + (alvo - hv) * Math.min(1, dt * 5);
   const hp = Math.min(hv, HM) * s, yp = chao - hp, fora = hv > HM + .005;
   // eixo de altura
-  ctx.strokeStyle = ink; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(xa, chao); ctx.lineTo(xa, chao - HM * s); ctx.stroke();
+  ctx.strokeStyle = ink; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(xa, chao); ctx.lineTo(xa, chao - HE * s); ctx.stroke();
   ctx.fillStyle = mut; ctx.font = '15px "Alegreya Sans",sans-serif'; ctx.textAlign = "right"; ctx.textBaseline = "middle";
-  for (let v = 0; v <= HM + 1e-9; v += .2) { const y = chao - v * s; ctx.fillRect(xa - 5, y - .75, 5, 1.5); ctx.fillText(fmt(v, 1), xa - 8, y); }
-  ctx.textAlign = "left"; ctx.fillStyle = ink; ctx.fillText("altura / m", 2, chao - HM * s - 22);
+  for (let v = 0; v <= HE + 1e-9; v += .2) { const y = chao - v * s; ctx.fillRect(xa - 5, y - .75, 5, 1.5); ctx.fillText(fmt(v, 1), xa - 8, y); }
+  ctx.textAlign = "left"; ctx.fillStyle = ink; ctx.fillText("altura / m", 2, 9);
   // gás
   ctx.fillStyle = tcolor(S.T); ctx.fillRect(x0, yp, wp, hp);
   stepParts(parts, dt, wp, hp, veloc("N2", S.T));
@@ -93,10 +93,10 @@ function draw(dt) {
   ctx.fillStyle = ink; ctx.font = '700 16px "Alegreya Sans",sans-serif'; ctx.textAlign = wp > 120 ? "left" : "left";
   ctx.fillText(`${S.m} kg`, cx + bw / 2 + 8, yp - 10 - nb * bh / 2);
   // cilindro
-  const topo = Math.max(Math.min(yp - 10 - nb * bh - 14, chao - HM * s), 22);
+  const topo = Math.max(Math.min(yp - 10 - nb * bh - 14, chao - HM * s), 34);
   ctx.strokeStyle = ink; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x0 - 2, topo); ctx.lineTo(x0 - 2, chao + 2); ctx.lineTo(x0 + wp + 2, chao + 2); ctx.lineTo(x0 + wp + 2, topo); ctx.stroke();
   ctx.fillStyle = mut; ctx.font = '15px "Alegreya Sans",sans-serif'; ctx.textAlign = "center"; ctx.fillText(fora ? `o pistão subiria até ${fmt(H(), 2)} m` : "vácuo", cx, topo - 10 > 8 ? topo - 10 : topo + 10);
-  ctx.fillText(`${S.A} cm²`, cx, chao + 18);
+  ctx.fillText(`${S.A} cm²`, cx, chao + 22);
 }
 
 function update() {
