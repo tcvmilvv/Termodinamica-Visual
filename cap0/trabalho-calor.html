@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Trabalho e calor</title>
+<meta name="claude:search" content="Simulação de revisão sobre trabalho e calor, no estilo do experimento de Joule: um bloco que cai gira uma pá dentro de um gás (trabalho) e uma chama aquece o fundo do recipiente (calor). Um gráfico de temperatura por energia recebida mostra que os dois caem sobre a mesma reta, e a equação w = mgh dá o trabalho de cada queda. Roteiro sobre equivalência, funções de caminho e convenção de sinais.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../assets/estilo.css">
+<style>
+.fig{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:20px;align-items:start}
+#cv{height:440px}
+.eq .ctl{flex:0 1 280px}.nome{font-size:15px;line-height:1.2;color:var(--mut)}.fixo{color:var(--mut);font-weight:400!important}
+.sob .rg{flex:1 1 220px;max-width:300px}.sob .rg label{display:flex;justify-content:space-between;font-size:16px}
+.leg2{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:8px;font-size:16px;color:var(--mut)}.leg2 span{display:inline-flex;align-items:center;gap:8px}.leg2 svg{width:auto;display:block}
+.lei{display:flex;flex-wrap:wrap;gap:4px 28px;margin-top:4px}.lei div{font-size:16px;color:var(--mut)}.lei b{display:block;font-size:22px;color:var(--ink);font-weight:700;font-variant-numeric:lining-nums tabular-nums}
+@media(max-width:720px){.fig{grid-template-columns:minmax(0,1fr)}#cv{height:380px}}
+</style>
+</head>
+<body>
+<nav class="trilha w" aria-label="Capítulo"></nav>
+<main class="banca w">
+<div>
+<header class="abre"><h1>Trabalho e calor</h1>
+<p>Trabalho e calor não são coisas que o gás possui. São dois modos de a energia atravessar a fronteira do sistema: um por força e deslocamento, outro por diferença de temperatura.</p></header>
+
+<div class="eq">
+<div class="t"><div class="val"><span class="sy"><i>w</i></span><output id="ow1"></output><span class="nome">em cada queda</span></div></div>
+<span class="op">=</span>
+<div class="t ctl"><div class="val"><span class="sy"><i>m</i></span><output id="om"></output></div><div class="rg"><label for="m">massa do bloco</label><input type="range" id="m" min=".25" max="2" step=".25"></div></div>
+<div class="t"><div class="val"><span class="sy"><i>g</i></span><output class="fixo">9,81 m s⁻²</output></div></div>
+<div class="t"><div class="val"><span class="sy"><i>h</i></span><output class="fixo">1 m</output></div></div>
+</div>
+
+<div class="fig">
+<canvas id="cv" role="img" aria-label="Recipiente fechado com gás e uma pá giratória. Um fio passa por uma polia e prende um bloco que, ao cair, gira a pá. Embaixo do recipiente, uma chama pode aquecer o fundo."></canvas>
+<div><svg id="g" role="img" aria-label="Temperatura do gás em função da energia recebida, com os trechos de trabalho e de calor"></svg>
+<div class="leg2" id="leg2"></div></div>
+</div>
+
+<div class="sob"><button type="button" class="cheio" id="cai">Soltar o bloco</button><button type="button" class="cheio" id="ch">Acender a chama</button><div class="rg"><label for="qd"><span>calor de cada chama, <i>q</i></span><output id="oqd"></output></label><input type="range" id="qd" min="2" max="20" step=".01"></div><button type="button" id="re">Recomeçar</button></div>
+<div class="lei" id="lei" style="margin-top:14px"></div>
+<p class="leg">Recipiente rígido e isolado, exceto pelo fundo, que conduz calor quando a chama está acesa. Dentro há 0,050 mol de argônio, com <i>C<sub>V</sub></i> = 3/2 <i>nR</i> = 0,624 J/K. O bloco cai 1 m; o fio e a pá não têm massa, e todo o atrito acontece dentro do gás. Convenção da IUPAC: <i>q</i> e <i>w</i> são positivos quando a energia entra no sistema.</p>
+</div>
+<aside class="rot" id="rot"></aside>
+</main>
+<footer class="passa"></footer>
+
+<script src="../assets/comum.js"></script>
+<script>
+{
+const g = 9.81, hq = 1, n = .05, CV = 1.5 * n * R, T0 = 300, EM = 60;
+const S = { m: 1, qd: 9.81 };
+let T, q, w, H, ativo, queda, phi = 0, reinicios = 0;
+const E = () => q + w;
+function reset() { T = T0; q = 0; w = 0; H = [{ E: 0, T: T0, k: null }]; ativo = null; queda = 0; mostra(); }
+function inicia(k) {
+  if (ativo) return; const tot = k === "w" ? S.m * g * hq : S.qd; if (E() + tot > EM + 1e-6) return;
+  if (k === "w") queda = 0;
+  ativo = { k, tot, feito: 0, dur: still.matches ? 1e-9 : 2.2 }; H.push({ E: E(), T, k });
+}
+function passo(dt) {
+  if (!ativo) return; const a = ativo, d = Math.min(a.tot - a.feito, a.tot * dt / a.dur);
+  a.feito += d; a.k === "w" ? w += d : q += d; T += d / CV; if (a.k === "w") { queda = a.feito / a.tot; phi += d * 1.2; }
+  H.push({ E: E(), T, k: a.k }); if (a.feito >= a.tot - 1e-9) ativo = null; mostra();
+}
+const sg = x => (x > .005 ? "+" : "") + fmt(x, 1) + " J";
+
+function chart() {
+  const svg = $("g"), F = frame(svg, { H: $("cv").clientHeight || 440, x0: 0, x1: EM, y0: 295, y1: 400, xs: 10, ys: 20, xl: "energia recebida / J", yl: v_("T") + " / K", folga: 150 });
+  let h = F.h + `<g ${F.clip}><path d="${F.path([[0, T0], [EM, T0 + EM / CV]])}" stroke="var(--mut)" stroke-width="1.5" stroke-dasharray="2 5" fill="none"/>`;
+  // um traço por etapa: pontos seguidos do mesmo tipo formam um só caminho
+  let seg = null; const segs = [];
+  for (let i = 1; i < H.length; i++) { const k = H[i].k; if (!k) { seg = null; continue; } if (!seg || seg.k !== k || H[i - 1].k === null) { seg = { k, p: [[H[i - 1].E, H[i - 1].T]] }; segs.push(seg); } seg.p.push([H[i].E, H[i].T]); }
+  for (const sg of segs) h += `<path d="${F.path(sg.p)}" fill="none" stroke="var(--ink)" stroke-width="5"${sg.k === "q" ? ' stroke-dasharray="7 5"' : ""}/>`;
+  h += `</g><text x="${F.x(EM) - 6}" y="${F.y(T0 + EM / CV) + 18}" text-anchor="end">1 J eleva ${v_("T")} em ${fmt(1 / CV, 2)} K</text>`;
+  svg.innerHTML = h + ponto(F.x(E()), F.y(T), tcolor(T));
+}
+const C = canvasFit($("cv")), parts = makeParts(46);
+function draw(dt) {
+  const { ctx, w: W, h: Hh } = C, ink = col("--ink"), bg = col("--bg"), mut = col("--mut"); ctx.clearRect(0, 0, W, Hh);
+  const vx0 = 6, vx1 = W * .6, vy0 = 64, vy1 = Hh - 104, cx = (vx0 + vx1) / 2, cy = (vy0 + vy1) / 2, yt = 30, xp = W - 34, bh = 26 + S.m * 12, bw = 46;
+  // gás
+  ctx.fillStyle = tcolor(T); ctx.fillRect(vx0, vy0, vx1 - vx0, vy1 - vy0);
+  stepParts(parts, dt, vx1 - vx0, vy1 - vy0, veloc("Ar", T)); drawParts(ctx, parts, "Ar", vx0 + 3, vy0 + 3, vx1 - vx0 - 6, vy1 - vy0 - 6, { r: 3.2 });
+  // pá: eixo vertical, quatro lâminas vistas de lado
+  ctx.fillStyle = ink; ctx.fillRect(cx - 2.5, yt, 5, cy + 40 - yt);
+  const L = Math.min((vx1 - vx0) * .3, 70);
+  for (let k = 0; k < 4; k++) { const c = Math.cos(phi + k * Math.PI / 2), s = Math.sin(phi + k * Math.PI / 2); if (s < 0) continue; const x = c > 0 ? cx : cx + c * L; ctx.fillStyle = bg; ctx.fillRect(x, cy - 26, Math.abs(c * L), 52); ctx.strokeStyle = ink; ctx.lineWidth = 2.5; ctx.strokeRect(x, cy - 26, Math.abs(c * L), 52); }
+  // paredes isolantes e fundo condutor
+  ctx.strokeStyle = ink; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(vx0, vy1); ctx.lineTo(vx0, vy0); ctx.lineTo(vx1, vy0); ctx.lineTo(vx1, vy1); ctx.stroke();
+  const acesa = ativo?.k === "q"; ctx.strokeStyle = acesa ? tcolor(700) : mut; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(vx0 - 3, vy1); ctx.lineTo(vx1 + 3, vy1); ctx.stroke();
+  // chama e queimador
+  const yb = vy1 + 70; ctx.fillStyle = mut; ctx.fillRect(cx - 50, yb, 100, 12);
+  if (acesa) { const tt = performance.now() / 1000; for (const [dx, s0] of [[-30, .8], [0, 1], [30, .8]]) { const hf = 44 * s0 * (.9 + .1 * Math.sin(tt * 13 + dx)); for (const [c, f] of [[tcolor(700), 1], ["#ffcf33", .55]]) { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(cx + dx, yb - hf * f - 4); ctx.quadraticCurveTo(cx + dx + 13 * f, yb - 8, cx + dx, yb - 2); ctx.quadraticCurveTo(cx + dx - 13 * f, yb - 8, cx + dx, yb - hf * f - 4); ctx.fill(); } } }
+  // tambor, fio, polia e bloco
+  const ybl = 56 + queda * (Hh - 40 - bh - 56);
+  ctx.strokeStyle = ink; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx, yt - 9); ctx.lineTo(xp, yt - 9); ctx.moveTo(xp + 12, yt); ctx.lineTo(xp + 12, ybl); ctx.stroke();
+  for (const [x, r] of [[cx, 10], [xp, 12]]) { ctx.fillStyle = bg; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, yt, r, 0, 6.2832); ctx.fill(); ctx.stroke(); }
+  ctx.fillStyle = ink; ctx.fillRect(xp + 12 - bw / 2, ybl, bw, bh); ctx.fillStyle = bg; ctx.font = '700 15px "Alegreya Sans",sans-serif'; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(fmt(S.m, 2).replace(/,?0+$/, "") + " kg", xp + 12, ybl + bh / 2);
+  // régua da queda
+  const ya = 56, yz = Hh - 40 - bh, xr = xp + 12 - bw / 2 - 12; ctx.strokeStyle = mut; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(xr - 5, ya); ctx.lineTo(xr, ya); ctx.lineTo(xr, yz); ctx.lineTo(xr - 5, yz); ctx.stroke();
+  ctx.fillStyle = mut; ctx.textAlign = "right"; ctx.font = '15px "Alegreya Sans",sans-serif'; ctx.fillText("1 m", xr - 8, (ya + yz) / 2);
+}
+function mostra() {
+  $("m").value = S.m; $("qd").value = S.qd;
+  $("ow1").textContent = fmt(S.m * g * hq, 2) + " J"; $("om").textContent = fmt(S.m, 2) + " kg"; $("oqd").textContent = fmt(S.qd, 2) + " J";
+  $("lei").innerHTML = `<div>Trabalho recebido, <i>w</i><b>${sg(w)}</b></div><div>Calor recebido, <i>q</i><b>${sg(q)}</b></div><div>Energia recebida, <i>q</i> + <i>w</i><b>${sg(E())}</b></div><div>Temperatura do gás<b>${fmt(T, 1)} K</b></div>`;
+  $("cai").disabled = !!ativo || E() + S.m * g > EM + 1e-6; $("ch").disabled = !!ativo || E() + S.qd > EM + 1e-6;
+  poeT(T); chart(); ver();
+}
+const am = d => `<svg width="34" height="10" aria-hidden="true"><path d="M0 5h34" stroke="var(--ink)" stroke-width="5"${d ? ` stroke-dasharray="${d}"` : ""}/></svg>`;
+$("leg2").innerHTML = `<span>${am("")}trabalho, <i>w</i></span><span>${am("7 5")}calor, <i>q</i></span>`;
+const poe = o => { Object.assign(S, { m: 1, qd: 9.81 }, o); reset(); };
+let ver = () => {};
+ver = roteiro([
+  { t: "Mesma energia", q: "A queda do bloco de 1 kg entrega 9,81 J ao gás como trabalho. A chama entrega 9,81 J como calor. Qual dos dois aquece mais o gás?", op: ["O trabalho", "O calor", "Os dois igualmente"], c: 2, prep: () => poe({}),
+    faca: "Solte o bloco, depois acenda a chama, e compare os dois trechos no gráfico.", visto: () => w > 9.8 && q > 9.8,
+    pq: "Os dois trechos estão na mesma reta: cada joule eleva a temperatura em 1,60 K, venha como trabalho ou como calor. Foi essa equivalência que Joule mediu em meados do século XIX, com uma pá girando dentro da água." },
+  { t: "O que o gás guarda", q: "Depois de receber energia, o gás é examinado sozinho. Dá para saber quanto dela chegou como trabalho?", op: ["Sim, pelas velocidades das moléculas", "Não"], c: 1, prep: () => { poe({}); reinicios = 0; },
+    faca: "Chegue a 19,6 J usando só o bloco. Recomece e chegue aos mesmos 19,6 J usando só a chama. Compare os estados finais.", visto: () => reinicios > 0 && E() > 19.5 && (q === 0 || w === 0),
+    pq: "Os estados finais são idênticos: mesma temperatura, mesma distribuição de velocidades. O gás tem energia interna, <i>U</i>; trabalho e calor descrevem como a energia atravessou a fronteira. Por isso não se diz “o calor do gás”: <i>q</i> e <i>w</i> dependem do caminho; a energia do gás, não." },
+  { t: "O sinal de w", q: "Pela convenção da IUPAC, quando o bloco cai e gira a pá, o trabalho <i>w</i> é…", op: ["positivo", "negativo"], c: 0, prep: () => poe({}),
+    faca: "Solte o bloco e veja o sinal do trabalho recebido, abaixo dos botões.", visto: () => w > 0,
+    pq: "O bloco perde energia e o gás ganha: <i>w</i> &gt; 0. Se o gás erguesse o bloco, como no tópico 0.1, <i>w</i> seria negativo. Livros de engenharia costumam usar a convenção oposta; vale sempre conferir qual o texto adota." }
+]);
+$("cai").addEventListener("click", () => { inicia("w"); mostra(); });
+$("ch").addEventListener("click", () => { inicia("q"); mostra(); });
+$("re").addEventListener("click", () => { reinicios++; reset(); });
+document.addEventListener("input", e => { if (e.target.id in S) { S[e.target.id] = +e.target.value; mostra(); } });
+new ResizeObserver(chart).observe($("g"));
+reset(); loop(dt => { passo(dt); draw(dt); ver(); });
+}
+</script>
+</body>
+</html>

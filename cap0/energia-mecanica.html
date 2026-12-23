@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Energia mecânica</title>
+<meta name="claude:search" content="Simulação de revisão sobre energia mecânica: um bloco desliza numa pista em U, com ou sem atrito. Abaixo da pista, alinhado a ela, um gráfico mostra a energia potencial, a cinética e a energia mecânica total em cada posição; com atrito, a energia mecânica cai e a parte perdida vai para a energia interna do bloco e da pista. Roteiro sobre conservação da energia.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../assets/estilo.css">
+<style>
+#cv{height:190px}
+.eq .ctl{flex:0 1 260px}.eq .frac{font-size:24px}.eq .sy{height:46px;display:flex;align-items:center}.eq .op{line-height:46px}
+.nome{font-size:15px;line-height:1.2;color:var(--mut)}
+.leg2{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:8px;font-size:16px;color:var(--mut)}.leg2 span{display:inline-flex;align-items:center;gap:8px}.leg2 i.c{display:inline-block;width:26px;height:14px;border-radius:2px}
+.lei{display:flex;flex-wrap:wrap;gap:4px 28px;margin-top:14px}.lei div{font-size:16px;color:var(--mut)}.lei b{display:block;font-size:22px;color:var(--ink);font-weight:700;font-variant-numeric:lining-nums tabular-nums}
+.sob .rg{flex:1 1 220px;max-width:300px}.sob .rg label{display:flex;justify-content:space-between;font-size:16px}
+@media(max-width:560px){#cv{height:150px}}
+</style>
+</head>
+<body>
+<nav class="trilha w" aria-label="Capítulo"></nav>
+<main class="banca w">
+<div>
+<header class="abre"><h1>Energia mecânica</h1>
+<p>Sem atrito, energia cinética e potencial trocam de lugar e a soma não muda. Com atrito, a soma diminui. A pergunta desta página é para onde vai o que falta.</p></header>
+
+<div class="eq">
+<div class="t"><div class="val"><span class="sy"><i>E</i></span><output id="oE"></output><span class="nome">energia mecânica</span></div></div>
+<span class="op">=</span>
+<div class="t"><div class="val"><span class="sy"><span><span class="frac"><span>1</span><span>2</span></span><i>mv</i><sup>2</sup></span></span><output id="oK"></output><span class="nome">cinética</span></div></div>
+<span class="op">+</span>
+<div class="t ctl"><div class="val"><span class="sy"><i>mgh</i></span><output id="oV"></output><span class="nome">potencial</span></div><div class="rg"><label for="h0">altura de onde o bloco parte</label><input type="range" id="h0" min=".3" max="2" step=".1"></div></div>
+</div>
+
+<canvas id="cv" role="img" aria-label="Pista em U com um bloco que desliza de um lado para o outro"></canvas>
+<svg id="g" role="img" aria-label="Energia em função da posição: curva da energia potencial, energia mecânica total e energia cinética no ponto atual"></svg>
+<div class="leg2" id="leg2"></div>
+
+<div class="sob"><button type="button" class="cheio" id="go">Soltar o bloco</button><button type="button" id="re">Voltar ao início</button><div class="rg"><label for="mu"><span>coeficiente de atrito, <i>μ</i></span><output id="omu"></output></label><input type="range" id="mu" min="0" max=".3" step=".01"></div></div>
+<div class="lei" id="lei"></div>
+<p class="leg">Bloco de 1 kg, com <i>g</i> = 9,81 m s⁻². A pista é uma parábola de 4 m de largura e 2 m de altura. O atrito é calculado de forma simplificada, com a força normal igual à componente do peso perpendicular à pista.</p>
+</div>
+<aside class="rot" id="rot"></aside>
+</main>
+<footer class="passa"></footer>
+
+<script src="../assets/comum.js"></script>
+<script>
+{
+const m = 1, g = 9.81, L = 2, HP = 2;                        // meia largura e altura da pista, em m
+const y = x => HP * (x / L) ** 2, dy = x => 2 * HP * x / (L * L);
+const S = { h0: 1.5, mu: 0 };
+let x, v, E0, dis, anda, parado, viradas;
+const Ep = () => m * g * y(x), Ek = () => .5 * m * v * v, Em = () => Ep() + Ek();
+function reset() { x = -L * Math.sqrt(S.h0 / HP); v = 0; E0 = m * g * S.h0; dis = 0; anda = false; parado = false; viradas = []; mostra(); }
+function passo(dt) {
+  if (!anda || parado) return;
+  const n = 40, h = (still.matches ? 3 : 1) * dt / n;
+  for (let i = 0; i < n; i++) {
+    const s = dy(x), c = 1 / Math.sqrt(1 + s * s), sn = s * c;
+    if (Math.abs(v) < .03 && S.mu * c >= Math.abs(sn)) { v = 0; parado = true; break; }
+    const at = -g * sn - Math.sign(v || -sn) * S.mu * g * c, v1 = v + at * h;
+    if (v !== 0 && Math.sign(v1) !== Math.sign(v)) viradas.push(x);
+    dis += S.mu * m * g * c * Math.abs(v) * h; v = v1; x += v * c * h;
+  }
+  // corrige a pequena deriva numérica: E + energia dissipada = E0
+  const alvo = E0 - dis - Ep(); if (alvo > 0 && v !== 0) v = Math.sign(v) * Math.sqrt(2 * alvo / m); else if (alvo <= 0) v = 0;
+  mostra();
+}
+const xc = X => ML + (X + L) / (2 * L) * (C.w - ML - MR);
+function chart() {
+  const svg = $("g"), F = frame(svg, { H: Math.round(lim((svg.clientWidth || 600) * .42, 240, 320)), x0: -L, x1: L, y0: 0, y1: 22, ys: 5, xs: .5, xl: v_("x") + " / m", yl: "energia / J", folga: 60 });
+  const pts = Array.from({ length: 121 }, (_, i) => { const X = -L + 2 * L * i / 120; return [X, m * g * y(X)]; });
+  let h = F.h + `<g ${F.clip}>`;
+  h += `<rect x="${F.x(-L)}" y="${F.y(E0)}" width="${F.pw}" height="${F.y(E0 - dis) - F.y(E0)}" fill="${tcolor(520)}" fill-opacity=".35"/>`;
+  h += `<path d="${F.path(pts)}L${F.x(L)} ${F.y(0)}L${F.x(-L)} ${F.y(0)}Z" fill="var(--campo)"/><path d="${F.path(pts)}" fill="none" stroke="var(--ink)" stroke-width="2.5"/>`;
+  h += `<path d="M${F.x(-L)} ${F.y(Em())}H${F.x(L)}" stroke="var(--ink)" stroke-width="2" stroke-dasharray="7 5"/>`;
+  h += `<path d="M${F.x(x)} ${F.y(Ep())}V${F.y(Em())}" stroke="var(--sol)" stroke-width="10"/></g>`;
+  svg.innerHTML = h + `<circle cx="${F.x(x)}" cy="${F.y(Ep())}" r="6" fill="var(--ink)"/>`;
+}
+const C = canvasFit($("cv"));
+function draw() {
+  const { ctx, w, h } = C, ink = col("--ink"); ctx.clearRect(0, 0, w, h);
+  const sc = (h - 30) / (HP + .2), Y = Yv => h - 8 - Yv * sc;
+  ctx.beginPath(); for (let i = 0; i <= 120; i++) { const X = -L + 2 * L * i / 120; i ? ctx.lineTo(xc(X), Y(y(X))) : ctx.moveTo(xc(X), Y(y(X))); }
+  ctx.lineTo(xc(L), h); ctx.lineTo(xc(-L), h); ctx.closePath(); ctx.fillStyle = col("--campo"); ctx.fill();
+  ctx.beginPath(); for (let i = 0; i <= 120; i++) { const X = -L + 2 * L * i / 120; i ? ctx.lineTo(xc(X), Y(y(X))) : ctx.moveTo(xc(X), Y(y(X))); } ctx.strokeStyle = ink; ctx.lineWidth = 4; ctx.stroke();
+  // altura de partida
+  ctx.setLineDash([3, 5]); ctx.lineWidth = 1.5; ctx.strokeStyle = col("--mut"); ctx.beginPath(); ctx.moveTo(xc(-L), Y(S.h0)); ctx.lineTo(xc(L), Y(S.h0)); ctx.stroke(); ctx.setLineDash([]);
+  // bloco apoiado na pista
+  const s = dy(x), a = Math.atan2(-s * sc * (2 * L) / (C.w - ML - MR), 1), bw = 30, bh = 20;
+  ctx.save(); ctx.translate(xc(x), Y(y(x))); ctx.rotate(a); ctx.fillStyle = tcolor(300); ctx.fillRect(-bw / 2, -bh - 2, bw, bh); ctx.strokeStyle = ink; ctx.lineWidth = 2.5; ctx.strokeRect(-bw / 2, -bh - 2, bw, bh); ctx.restore();
+}
+function mostra() {
+  $("h0").value = S.h0; $("mu").value = S.mu; $("omu").textContent = fmt(S.mu, 2);
+  $("oE").textContent = fmt(Em(), 2) + " J"; $("oK").textContent = fmt(Ek(), 2) + " J"; $("oV").textContent = fmt(Ep(), 2) + " J";
+  $("lei").innerHTML = `<div>Altura do bloco<b>${fmt(y(x), 2)} m</b></div><div>Velocidade<b>${fmt(Math.abs(v), 2)} m/s</b></div><div>Energia mecânica perdida<b>${fmt(dis, 2)} J</b></div>`;
+  $("go").textContent = anda && !parado ? "Pausar" : "Soltar o bloco"; chart(); ver();
+}
+$("leg2").innerHTML = `<span><i class="c" style="background:var(--campo);border-top:2.5px solid var(--ink)"></i>potencial, <i>mgh</i></span><span><i class="c" style="background:var(--sol)"></i>cinética, no ponto atual</span><span><svg width="30" height="8" aria-hidden="true" style="width:auto"><path d="M0 4h30" stroke="var(--ink)" stroke-width="2" stroke-dasharray="7 5"/></svg>energia mecânica, <i>E</i></span><span><i class="c" style="background:${tcolor(520)};opacity:.5"></i>perdida pelo atrito</span>`;
+const poe = o => { Object.assign(S, { h0: 1.5, mu: 0 }, o); reset(); };
+let ver = () => {};
+ver = roteiro([
+  { t: "Sem atrito", q: "Sem atrito, o bloco solto a 1,5 m de altura sobe do outro lado até…", op: ["menos de 1,5 m", "exatamente 1,5 m", "mais de 1,5 m"], c: 1, prep: () => poe({}),
+    faca: "Solte o bloco e acompanhe a faixa amarela da energia cinética no gráfico.", visto: () => viradas.some(X => X > 0),
+    pq: "A energia mecânica, a linha tracejada, fica parada em 14,7 J. No fundo ela é toda cinética, e o bloco passa a 5,4 m/s; nas pontas é toda potencial. Para ter de novo 14,7 J de potencial, o bloco precisa voltar a 1,5 m." },
+  { t: "Com atrito", q: "Com atrito (<i>μ</i> = 0,10), até que altura o bloco sobe do outro lado?", op: ["Até 1,5 m", "Menos de 1,5 m", "Depende da massa do bloco"], c: 1, prep: () => poe({ mu: .1 }),
+    faca: "Solte o bloco e observe a linha da energia mecânica enquanto ele desce e sobe.", visto: () => viradas.some(X => X > 0),
+    pq: "A cada trecho percorrido, o atrito tira energia mecânica, e a linha tracejada desce. O bloco só sobe até a altura em que a energia que sobrou é toda potencial. A massa não importa: o peso e a força de atrito crescem juntos." },
+  { t: "Para onde foi", q: "Com atrito, o bloco acaba parado no fundo. Os 14,7 J de energia mecânica que ele tinha…", op: ["foram destruídos pelo atrito", "viraram energia interna do bloco e da pista", "ficaram guardados como energia potencial"], c: 1, prep: () => poe({ mu: .1 }),
+    faca: "Solte o bloco e espere até ele parar. Acompanhe a faixa de energia perdida no alto do gráfico.", visto: () => parado,
+    pq: "A energia mecânica chegou a zero, mas nada sumiu: o atrito aqueceu o bloco e a pista, como a pá aquecia o gás no tópico 0.3. Um bloco de alumínio de 1 kg esquentaria só 0,016 K, fácil de não notar. Para que a conservação da energia volte a valer, é preciso contar a energia interna. É o que faz a Primeira Lei." }
+]);
+$("go").addEventListener("click", () => { if (parado) reset(); anda = !anda || parado; parado = false; mostra(); });
+$("re").addEventListener("click", reset);
+document.addEventListener("input", e => { if (e.target.id in S) { S[e.target.id] = +e.target.value; reset(); } });
+new ResizeObserver(() => { chart(); draw(); }).observe($("g"));
+reset(); loop(dt => { passo(dt); draw(); ver(); });
+}
+</script>
+</body>
+</html>

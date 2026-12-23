@@ -10,7 +10,7 @@
 .abre{padding-block:clamp(36px,6vw,72px) 0;margin:0}
 .abre h1{font-size:clamp(44px,6vw,72px);line-height:.95}
 .abre p{max-width:52ch}
-.cap{padding-block:40px 56px}
+.cap{padding-block:40px 16px}.cap:last-child{padding-bottom:56px}
 .cap h2{font-weight:800;font-size:clamp(28px,3vw,38px);line-height:1.05}
 .cap>p{color:var(--mut);font-size:20px;margin:6px 0 18px;max-width:62ch}
 .perc{list-style:none;margin:0;padding:0}
@@ -31,11 +31,18 @@
 <section class="cap"><h2>Capítulo 0. Revisão de conceitos</h2>
 <p>O que a termodinâmica pega emprestado da mecânica, antes de começar.</p>
 <ul class="perc" id="c0"></ul></section>
+<section class="cap"><h2>Capítulo 1. As propriedades dos gases</h2>
+<p>Do gás perfeito aos gases reais. Em construção.</p>
+<ul class="perc" id="c1"></ul></section>
+<section class="cap"><h2>Capítulo 2. A Primeira Lei</h2>
+<p>Trabalho, calor e energia interna. Em construção.</p>
+<ul class="perc" id="c2"></ul></section>
 </main>
 <script src="assets/comum.js"></script>
 <script>
 {
-$("c0").innerHTML = CAP0.map(p => { const c = `<span class="s">${p.s}</span><span class="g">${p.g}</span><span class="n"><b>${p.t}</b>${p.a ? "Abrir a simulação" : "Em construção"}</span>`; return `<li>${p.a ? `<a href="cap0/${p.a}">${c}</a>` : `<span class="item">${c}</span>`}</li>`; }).join("");
+const lista = (L, pasta, pronto) => L.map(p => { const ok = pronto && p.a, c = `<span class="s">${p.s}</span><span class="g">${p.g}</span><span class="n"><b>${p.t}</b>${ok ? "Abrir a simulação" : "Em construção"}</span>`; return `<li>${ok ? `<a href="${pasta}/${p.a}">${c}</a>` : `<span class="item">${c}</span>`}</li>`; }).join("");
+$("c0").innerHTML = lista(CAP0, "cap0", true); $("c1").innerHTML = lista(CAP1, "cap1", false); $("c2").innerHTML = lista(CAP2, "cap2", false);
 }
 </script>
 </body>
