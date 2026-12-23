@@ -173,7 +173,7 @@ const CAP2 = [{ a: "primeira-lei.html", s: "2", c: "Primeira Lei", t: "A Primeir
 // Capítulo 0: revisão de conceitos. Só os tópicos com `a` (arquivo) já têm página.
 const CAP0 = [
   { s: "0.1", c: "Força e pressão", t: "Força e pressão", a: "forca-pressao.html", g: "Um gás sustenta um peso. De onde vem a força que ele faz?" },
-  { s: "0.2", c: "Temperatura", t: "Temperatura", g: "O gás aquecido ergueu o peso, e a pressão não mudou. O que a temperatura mede, afinal?" },
+  { s: "0.2", c: "Temperatura", t: "Temperatura", a: "temperatura.html", g: "O gás aquecido ergueu o peso, e a pressão não mudou. O que a temperatura mede, afinal?" },
   { s: "0.3", c: "Trabalho e calor", t: "Trabalho e calor", g: "Erguer um peso é trabalho; aquecer é calor. Qual a diferença, se os dois mudam o gás?" },
   { s: "0.4", c: "Energia e conservação", t: "Energia mecânica e conservação", g: "Trabalho e calor são energia em trânsito. Para onde ela vai, e quanto se conserva?" }
 ];
