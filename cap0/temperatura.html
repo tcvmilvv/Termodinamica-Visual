@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Temperatura</title>
-<meta name="claude:search" content="Simulação de revisão sobre temperatura: duas caixas com gases diferentes (He, N2, Ar, Xe) à mesma temperatura, com moléculas que se movem com velocidades sorteadas da distribuição de Maxwell-Boltzmann. Um gráfico mostra as duas distribuições e as velocidades quadráticas médias; a equação mostra que a energia cinética média, 3/2 RT, é a mesma para qualquer gás. Roteiro com previsões sobre Kelvin e Celsius.">
+<meta name="claude:search" content="Simulação de revisão sobre temperatura: duas caixas com gases diferentes (He, N2, Ar, Xe) à mesma temperatura, com moléculas que se movem com velocidades sorteadas da distribuição de Maxwell-Boltzmann. Um gráfico mostra as duas distribuições e as velocidades médias quadráticas; a equação mostra que a energia cinética média, 3/2 RT, é a mesma para qualquer gás. Roteiro com previsões sobre Kelvin e Celsius.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="../assets/estilo.css">
 <style>
@@ -13,6 +13,10 @@
 .nome{font-size:15px;line-height:1.2;color:var(--mut)}
 .sob{align-items:flex-start;gap:12px 30px}.sob .lbl{font-size:16px;color:var(--mut);display:block;margin-bottom:4px}
 .lei{display:flex;flex-wrap:wrap;gap:4px 28px;margin-top:14px}.lei div{font-size:16px;color:var(--mut)}.lei b{display:block;font-size:22px;color:var(--ink);font-weight:700;font-variant-numeric:lining-nums tabular-nums}
+table.vel{border-collapse:collapse;width:100%;margin-top:10px;font-variant-numeric:lining-nums tabular-nums;font-size:16px}
+.vel th,.vel td{padding:6px 4px;text-align:right;border-bottom:1.5px solid var(--line)}.vel th:first-child,.vel td:first-child{text-align:left}
+.vel th{font-weight:400;color:var(--mut);font-size:15px;line-height:1.2;vertical-align:bottom}.vel td{font-weight:700}
+.vel svg{display:block;flex:none;width:auto}.vel .c{display:inline-flex;align-items:center;gap:6px;text-align:left}.vel td .c{white-space:nowrap}
 @media(max-width:720px){.fig{grid-template-columns:minmax(0,1fr)}#cv{height:380px}}
 </style>
 </head>
@@ -33,7 +37,9 @@
 
 <div class="fig">
 <canvas id="cv" role="img" aria-label="Duas caixas com gases diferentes à mesma temperatura. As moléculas se movem com velocidades sorteadas da distribuição de Maxwell-Boltzmann."></canvas>
-<div><svg id="g" role="img" aria-label="Distribuição de velocidades de Maxwell-Boltzmann dos dois gases, com as velocidades quadráticas médias marcadas"></svg></div>
+<div><svg id="g" role="img" aria-label="Distribuição de velocidades de Maxwell-Boltzmann dos dois gases, com as três velocidades características marcadas"></svg>
+<table class="vel"><thead><tr id="hv"></tr></thead><tbody id="tv"></tbody></table>
+<div class="ops" style="margin-top:10px"><label><input type="checkbox" id="tres"><span>marcar também o pico e a média</span></label></div></div>
 </div>
 
 <div class="sob">
@@ -41,7 +47,7 @@
 <div><span class="lbl">Caixa de baixo</span><div class="ops" id="gB" role="radiogroup" aria-label="Gás da caixa de baixo"></div></div>
 </div>
 <div class="lei" id="lei"></div>
-<p class="leg">Velocidade quadrática média: <i>v</i><sub>qm</sub> = √(3<i>RT</i>/<i>M</i>). Na figura, cada molécula anda com uma velocidade sorteada da distribuição ao lado, na mesma escala nas duas caixas. A cor do fundo é a temperatura, que é uma propriedade do gás inteiro: uma molécula sozinha tem energia, mas não tem temperatura.</p>
+<p class="leg">Velocidades em m/s. Mais provável: √(2<i>RT</i>/<i>M</i>); média: √(8<i>RT</i>/π<i>M</i>); média quadrática: <i>v</i><sub>mq</sub> = √(3<i>RT</i>/<i>M</i>). Na figura, cada molécula anda com uma velocidade sorteada da distribuição ao lado, na mesma escala nas duas caixas. A cor do fundo é a temperatura, que é uma propriedade do gás inteiro: uma molécula sozinha tem energia, mas não tem temperatura.</p>
 </div>
 <aside class="rot" id="rot"></aside>
 </main>
@@ -51,9 +57,14 @@
 <script>
 {
 const GS = ["He", "N2", "Ar", "Xe"], VX = 3500, ESC = .1;    // eixo de velocidade em m/s; px por (m/s) na figura
-const S = { T: 300, A: "He", B: "Xe" }; let t0 = null;
+const S = { T: 300, A: "He", B: "Xe", tres: false }; let t0 = null;
 for (const c of ["A", "B"]) $("g" + c).innerHTML = GS.map(k => `<label><input type="radio" name="${c}" value="${k}"><span>${GAS[k].f}</span></label>`).join("");
 const vqm = k => Math.sqrt(3 * R * S.T / (GAS[k].M / 1000));
+// as três velocidades características: [nome, fator sobre √(RT/M), estilo do traço]
+const VS = [["mais provável", 2, "2 4", 2], ["média", 8 / Math.PI, "7 4", 3], ["média quadrática", 3, "", 3]];
+const vis = () => S.tres ? VS : [VS[2]];
+const vel = (k, f) => Math.sqrt(f * R * S.T / (GAS[k].M / 1000));
+const amostra = (d, w, c, hor) => `<svg width="${hor ? 34 : 12}" height="18" aria-hidden="true"><path d="${hor ? "M0 9h34" : "M6 0v18"}" stroke="${c}" stroke-width="${w}"${d ? ` stroke-dasharray="${d}"` : ""}/></svg>`;
 const fMB = (v, k) => { const a = GAS[k].M / 1000 / (2 * R * S.T); return 4 * Math.PI * (a / Math.PI) ** 1.5 * v * v * Math.exp(-a * v * v); };
 // velocidade de cada molécula = u · √(RT/M), com u sorteado da distribuição chi com 3 graus de liberdade
 const gauss = () => { let u = 0; while (!u) u = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * Math.random()); };
@@ -65,20 +76,13 @@ function chart() {
   const F = frame(svg, { H: Hc, x0: 0, x1: VX, y0: 0, y1: 7, ys: 1, xs: 500, xl: v_("v") + " / (m s⁻¹)", yl: v_("f") + " / (10⁻³ s m⁻¹)", folga: 110 });
   let h = F.h + `<g ${F.clip}>`;
   const curva = k => Array.from({ length: 241 }, (_, i) => { const v = VX * i / 240; return [v, fMB(v, k) * 1000]; });
-  const L = [];
   for (const [c, k, w, d] of [["B", S.B, 2.5, "7 5"], ["A", S.A, 4, ""]]) {
     const pts = curva(k);
     if (c === "A") h += `<path d="${F.path(pts)}L${F.x(VX)} ${F.y(0)}L${F.x(0)} ${F.y(0)}Z" fill="${tcolor(S.T)}" fill-opacity=".14"/>`;
     h += `<path d="${F.path(pts)}" fill="none" stroke="var(--ink)" stroke-width="${w}"${d ? ` stroke-dasharray="${d}"` : ""}/>`;
-    const vq = vqm(k), yq = Math.min(fMB(vq, k) * 1000, 6.8);
-    h += `<path d="M${F.x(vq)} ${F.y(0)}V${F.y(yq)}" stroke="${tlinha(S.T)}" stroke-width="3"/>`;
-    L.push([F.x(vq), F.y(yq), k, vq]);
+    for (const [, f, d, w] of vis()) { const v = vel(k, f), y = Math.min(fMB(v, k) * 1000, 6.9); h += `<path d="M${F.x(v)} ${F.y(0)}V${F.y(y)}" stroke="${tlinha(S.T)}" stroke-width="${w}"${d ? ` stroke-dasharray="${d}"` : ""}/>`; }
   }
   h += `</g>`;
-  // rótulos: o mais alto acima do pico; se colidirem, o segundo vai para a direita
-  // rótulos no canto: amostra do traço, gás e v_qm (a linha vertical colorida marca v_qm na curva)
-  L.reverse().forEach(([, , k, vq], i) => { const y = F.m.t + 22 + i * 30, xr = F.x(VX) - 4, x = xr - 190;
-    h += `<path d="M${x} ${y - 5}h34" stroke="var(--ink)" stroke-width="${i ? 2.5 : 4}"${i ? ' stroke-dasharray="7 5"' : ""}/><text class="f" x="${x + 44}" y="${y}">${svgF(k)}</text><text class="n" x="${xr}" y="${y}" text-anchor="end">${v_("v", "qm")} = ${fmt(vq, 0)} m/s</text>`; });
   svg.innerHTML = h;
 }
 
@@ -108,22 +112,29 @@ function update() {
   $("T").value = S.T; for (const c of ["A", "B"]) document.querySelector(`[name=${c}][value=${S[c]}]`).checked = true;
   $("oE").textContent = fmt(1.5 * R * S.T / 1000, 2) + " kJ/mol"; $("oT").textContent = `${S.T} K, ${fmt(S.T - 273.15, 0)} °C`;
   marca($("T"), 273.15, "0 °C");
-  $("lei").innerHTML = [S.A, S.B].map(k => `<div>${GAS[k].f}, <i>v</i><sub>qm</sub><b>${fmt(vqm(k), 0)} m/s</b></div>`).join("") + `<div>⟨<i>E</i><sub>k</sub>⟩ por molécula<b>${fmt(1.5 * 1.380649e-23 * S.T * 1e21, 2)} × 10⁻²¹ J</b></div>`;
+  const cT = tlinha(S.T);
+  $("tres").checked = S.tres;
+  $("hv").innerHTML = "<th>Gás</th>" + vis().map(([n, , d, w]) => `<th><span class="c">${amostra(d, w, cT)}${n}</span></th>`).join("");
+  $("tv").innerHTML = [[S.A, "", 4], [S.B, "7 5", 2.5]].map(([k, d, w]) => `<tr><td><span class="c">${amostra(d, w, "var(--ink)", 1)}${GAS[k].f}</span></td>${vis().map(([, f]) => `<td>${fmt(vel(k, f), 0)}</td>`).join("")}</tr>`).join("");
+  $("lei").innerHTML = `<div>⟨<i>E</i><sub>k</sub>⟩ por molécula<b>${fmt(1.5 * 1.380649e-23 * S.T * 1e21, 2)} × 10⁻²¹ J</b></div>`;
   poeT(S.T); chart(); ver();
 }
-const poe = o => { Object.assign(S, { T: 300, A: "He", B: "Xe" }, o); t0 = null; update(); };
+const poe = o => { Object.assign(S, { T: 300, A: "He", B: "Xe", tres: false }, o); t0 = null; update(); };
 const ver = roteiro([
   { t: "Leve e pesado", q: "Hélio e xenônio estão a 300 K. Quem tem a maior energia cinética média por molécula?", op: ["O hélio, mais rápido", "O xenônio, mais pesado", "Os dois têm a mesma"], c: 2, prep: () => poe({}), vai: () => t0 = performance.now(),
     faca: "Compare as duas caixas e as duas curvas. Depois leia ⟨<i>E</i><sub>k</sub>⟩ e as velocidades abaixo da figura.", visto: () => t0 && performance.now() - t0 > 3500,
     pq: "As duas valem 3,74 kJ/mol. O hélio anda a 1368 m/s e o xenônio a 239 m/s, mas a massa compensa: ½<i>mv</i><sup>2</sup> sai igual. A temperatura mede a energia cinética média, e não a velocidade." },
+  { t: "Pico e média", q: "O pico da curva marca a velocidade média das moléculas?", op: ["Sim", "Não, a média fica à direita do pico", "Não, a média fica à esquerda do pico"], c: 1, prep: () => poe({ tres: true }),
+    faca: "Na curva do He, compare o traço pontilhado (pico) com o tracejado (média). Depois mude a temperatura e veja se a ordem dos três traços se mantém.", visto: () => S.T !== 300,
+    pq: "A curva não é simétrica: a cauda à direita reúne uma minoria de moléculas muito rápidas, que puxa a média para além do pico. O pico é só a velocidade mais comum. A média quadrática vem ainda depois, porque elevar ao quadrado dá mais peso às moléculas rápidas. A proporção 1 : 1,13 : 1,22 vale para qualquer gás, em qualquer temperatura." },
   { t: "Celsius e Kelvin", q: "Um gás é aquecido de 20 °C para 40 °C. A energia cinética média das moléculas…", op: ["dobra", "aumenta cerca de 7 %", "aumenta cerca de 41 %"], c: 1, prep: () => poe({ T: 293 }),
     faca: "Leve a temperatura de 293 K (20 °C) até 313 K (40 °C) e compare ⟨<i>E</i><sub>k</sub>⟩.", visto: () => S.T === 313,
     pq: "⟨<i>E</i><sub>k</sub>⟩ foi de 3,65 para 3,90 kJ/mol: a razão é 313/293 = 1,07. A energia é proporcional à temperatura absoluta, em kelvin. Para dobrá-la a partir de 20 °C, seria preciso chegar a 586 K, ou 313 °C." },
   { t: "Dobrar a temperatura", q: "O nitrogênio vai de 300 K para 600 K. A velocidade típica das moléculas…", op: ["dobra", "aumenta cerca de 41 %", "quadruplica"], c: 1, prep: () => poe({ A: "N2", B: "Ar" }),
-    faca: "Leve a temperatura até 600 K e acompanhe a curva do N<sub>2</sub> e o valor de <i>v</i><sub>qm</sub>.", visto: () => S.T === 600 && (S.A === "N2" || S.B === "N2"),
+    faca: "Leve a temperatura até 600 K e acompanhe a curva do N<sub>2</sub> e o valor de <i>v</i><sub>mq</sub>.", visto: () => S.T === 600 && (S.A === "N2" || S.B === "N2"),
     pq: "A energia dobrou, mas a velocidade cresce com √<i>T</i>: de 517 para 731 m/s, um fator de 1,41. A curva se alarga e abaixa, mantendo a área. Com moléculas mais rápidas, cada colisão empurra mais. Por isso, no tópico anterior, o gás aquecido precisou ocupar mais volume para ficar com a mesma pressão." }
 ]);
-document.addEventListener("input", e => { const t = e.target; if (t.id === "T") S.T = +t.value; else if (t.name === "A" || t.name === "B") S[t.name] = t.value; else return; update(); });
+document.addEventListener("input", e => { const t = e.target; if (t.id === "T") S.T = +t.value; else if (t.name === "A" || t.name === "B") S[t.name] = t.value; else if (t.id === "tres") S.tres = t.checked; else return; update(); });
 trilhoT($("T"), 150, 700);
 new ResizeObserver(chart).observe($("g"));
 update(); loop(dt => { draw(dt); ver(); });
