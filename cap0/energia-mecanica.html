@@ -28,7 +28,7 @@
 <span class="op">=</span>
 <div class="t"><div class="val"><span class="sy"><span><span class="frac"><span>1</span><span>2</span></span><i>mv</i><sup>2</sup></span></span><output id="oK"></output><span class="nome">cinética</span></div></div>
 <span class="op">+</span>
-<div class="t ctl"><div class="val"><span class="sy"><i>mgh</i></span><output id="oV"></output><span class="nome">potencial</span></div><div class="rg"><label for="h0">altura de onde o bloco parte</label><input type="range" id="h0" min=".3" max="2" step=".1"></div></div>
+<div class="t ctl"><div class="val"><span class="sy"><i>mgh</i></span><output id="oV"></output><span class="nome">potencial</span></div><div class="rg"><label for="h0" style="display:flex;justify-content:space-between;gap:8px"><span>altura de onde o bloco parte</span><output id="oh0" style="font-size:16px"></output></label><input type="range" id="h0" min=".3" max="2" step=".1"></div></div>
 </div>
 
 <canvas id="cv" role="img" aria-label="Pista em U com um bloco que desliza de um lado para o outro"></canvas>
@@ -91,7 +91,7 @@ function draw() {
   ctx.save(); ctx.translate(xc(x), Y(y(x))); ctx.rotate(a); ctx.fillStyle = tcolor(300); ctx.fillRect(-bw / 2, -bh - 2, bw, bh); ctx.strokeStyle = ink; ctx.lineWidth = 2.5; ctx.strokeRect(-bw / 2, -bh - 2, bw, bh); ctx.restore();
 }
 function mostra() {
-  $("h0").value = S.h0; $("mu").value = S.mu; $("omu").textContent = fmt(S.mu, 2);
+  $("h0").value = S.h0; $("oh0").textContent = fmt(S.h0, 1) + " m"; $("mu").value = S.mu; $("omu").textContent = fmt(S.mu, 2);
   $("oE").textContent = fmt(Em(), 2) + " J"; $("oK").textContent = fmt(Ek(), 2) + " J"; $("oV").textContent = fmt(Ep(), 2) + " J";
   $("lei").innerHTML = `<div>Altura do bloco<b>${fmt(y(x), 2)} m</b></div><div>Velocidade<b>${fmt(Math.abs(v), 2)} m/s</b></div><div>Energia mecânica perdida<b>${fmt(dis, 2)} J</b></div>`;
   $("go").textContent = anda && !parado ? "Pausar" : "Soltar o bloco"; chart(); ver();
