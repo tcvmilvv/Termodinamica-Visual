@@ -158,7 +158,8 @@ function roteiro(passos) {
     draw(); el.querySelector(b.dataset.i ? `.ab .cab` : ".faca, .pq")?.focus?.();
   });
   draw();
-  return () => { const e = E[cur]; if (e.r !== null && !e.ok && passos[cur].visto()) { e.ok = true; draw(); } };
+  // A explicação só aparece quando o aluno pede. Observar o fenômeno apenas destaca o botão.
+  return () => { const e = E[cur], b = el.querySelector("[data-v]"); if (b && e.r !== null && !e.ok) b.classList.toggle("cheio", !!passos[cur].visto()); };
 }
 
 // ---------- Percurso do capítulo. A pergunta `g` abre a página; aparece no índice e na passagem da página anterior.
