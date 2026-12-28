@@ -59,22 +59,41 @@ const TB = k => GAS[k].a / (RA * GAS[k].b), Tc = k => 8 * GAS[k].a / (27 * RA * 
 let F;
 function chart() {
   const svg = $("g"), z = S.zoom, pm = z ? 1 : 80, y0 = z ? .8 : 0, y1 = z ? 1.05 : 2.2, H = $("cv").clientHeight || 430;
-  F = frame(svg, { H, l: 46, r: 48, x0: 0, x1: pm, y0, y1, ys: z ? .05 : .5, xl: v_("p") + " / MPa", yl: v_("Z"), yx: 24 });
+  F = frame(svg, { H, l: 46, r: 18, x0: 0, x1: pm, y0, y1, ys: z ? .05 : .5, xl: v_("p") + " / MPa", yl: v_("Z"), yx: 24 });
   let h = F.h + `<path d="M0 ${F.y(1)}h14M${F.x(0)} ${F.y(1)}H${F.x(pm)}" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="7 5"/><text class="n" x="${F.x(pm) - 4}" y="${F.y(1) - 8}" text-anchor="end">gás perfeito, ${v_("Z")} = 1</text>`;
   if (!z && F.pw > 330) h += `<text x="${F.x(pm) - 4}" y="${F.y(.1)}" text-anchor="end">atrações dominam</text><text x="${F.m.l + 10}" y="${F.y(2.08)}">repulsões dominam</text>`;
-  const L = [], q = G.filter(k => k !== S.g).concat(S.g);
+  const q = G.filter(k => k !== S.g).concat(S.g);
   for (const k of q) {
     const foco = k === S.g, segs = [[[0, 1]]]; let ult = 1;
     for (let i = 1; i <= 400; i++) { const p = pm * i / 400, zz = Z(p, S.T, k); if (Math.abs(zz - ult) > .12) segs.push([]); segs.at(-1).push([p, zz]); ult = zz; }
     const c = foco ? tlinha(S.T) : "var(--mut)";
     h += `<g ${F.clip}>`; for (let i = 1; i < segs.length; i++) h += `<path d="${F.path([segs[i - 1].at(-1), segs[i][0]])}" stroke="${c}" stroke-width="${foco ? 3 : 1.5}" stroke-dasharray="2 5"/>`;
     for (const s of segs) h += `<path d="${F.path(s)}" fill="none" stroke="${c}" stroke-width="${foco ? 4.5 : 1.5}"${foco ? "" : ' stroke-opacity=".7"'}/>`; h += `</g>`;
-    const f = segs.at(-1).at(-1); L.push([F.y(lim(f[1], y0, y1)), k, foco]);
+    
   }
-  L.sort((m, n) => m[0] - n[0]); let ly = -99; const P = L.map(l => [ly = Math.max(l[0] + 5, ly + 18), ...l]); let mx = F.m.t + F.ph; for (const l of P.slice().reverse()) { l[0] = Math.min(l[0], mx); mx = l[0] - 18; }
-  for (const [yy, , k, foco] of P) h += `<text class="${foco ? "f" : "n"}" x="${F.x(pm) + 7}" y="${yy}"${foco ? ` style="fill:${tlinha(S.T)};font-size:18px"` : ""}>${svgF(k)}</text>`;
-  const zz = Z(S.p, S.T, S.g), yz = F.y(lim(zz, y0, y1));
-  h += `<path d="M0 ${yz}h14M${F.x(0)} ${yz}H${F.x(S.p)}V${F.y(y0)}" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="2 5"/>` + ponto(F.x(S.p), yz, tcolor(S.T));
+  const zz = Z(S.p, S.T, S.g), yz = F.y(lim(zz, y0, y1)), xz = F.x(S.p);
+  // Rótulos sobre as próprias curvas: cada um vai para o ponto em que a sua curva está mais longe das outras
+  const yc = (k, p) => F.y(lim(Z(p, S.T, k), y0, y1)), dentro = y => y > F.m.t + 20 && y < F.m.t + F.ph - 8, R = F.x(pm), B = F.m.t + F.ph;
+  // espaço já ocupado: o ponto, as linhas pontilhadas, o rótulo do gás perfeito e os textos dos cantos
+  const caixas = [{ x0: xz - 16, x1: xz + 16, y0: yz - 16, y1: yz + 16 }, { x0: F.m.l, x1: xz, y0: yz - 4, y1: yz + 4 }, { x0: xz - 4, x1: xz + 4, y0: yz, y1: B },
+    { x0: R - 175, x1: R, y0: F.y(1) - 26, y1: F.y(1) + 2 }, ...(!z && F.pw > 330 ? [{ x0: R - 130, x1: R, y0: F.y(.1) - 16, y1: F.y(.1) + 4 }, { x0: F.m.l, x1: F.m.l + 140, y0: F.y(2.08) - 16, y1: F.y(2.08) + 4 }] : [])];
+  for (const k of q.slice().reverse()) {
+    let best = null;
+    for (const minimo of [32, 22, 12, 0]) { if (best) break;    // relaxa a exigência só se não couber de outro jeito
+    for (let f = .12; f <= .95; f += .02) {
+      const p = pm * f, y = yc(k, p); if (!dentro(y)) continue;
+      const outras = G.filter(o => o !== k).map(o => yc(o, p) - y);
+      const cima = Math.min(...outras.filter(d => d < 0).map(d => -d), 99), baixo = Math.min(...outras.filter(d => d > 0), 99);
+      const lado = cima >= baixo ? -1 : 1, folga = Math.max(cima, baixo), x = F.x(p), yt = y + (lado < 0 ? -9 : 21);
+      if (folga < minimo) continue;                     // o rótulo não pode ficar espremido entre duas curvas
+      const cx = { x0: x - 24, x1: x + 24, y0: yt - 16, y1: yt + 4 };
+      if (cx.y0 < F.m.t || cx.y1 > F.m.t + F.ph || caixas.some(c => cx.x0 < c.x1 && cx.x1 > c.x0 && cx.y0 < c.y1 && cx.y1 > c.y0)) continue;
+      if (!best || folga > best.folga) best = { folga, x, yt, cx };
+    } }
+    if (!best) continue; caixas.push(best.cx); const foco = k === S.g;
+    h += `<text class="${foco ? "f" : "n"}" x="${best.x}" y="${best.yt}" text-anchor="middle" style="${foco ? `fill:${tlinha(S.T)};font-size:18px;` : ""}stroke:var(--bg);stroke-width:5;paint-order:stroke">${svgF(k)}</text>`;
+  }
+  h += `<path d="M0 ${yz}h14M${F.x(0)} ${yz}H${xz}V${F.y(y0)}" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="2 5"/>` + ponto(xz, yz, tcolor(S.T));
   svg.innerHTML = h;
 }
 const C = canvasFit($("cv")), pr = makeParts(26), pp = pr.map(p => ({ ...p }));
