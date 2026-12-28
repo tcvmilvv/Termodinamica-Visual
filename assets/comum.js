@@ -171,7 +171,7 @@ const CAP1 = [
   { a: "equilibrio.html", s: "1.1", c: "Equilíbrio", t: "Pressão, temperatura e equilíbrio", g: "Dois gases se encostam. Quando eles param de mudar?" },
   { a: "gas-perfeito.html", s: "1.2", c: "Gás perfeito", t: "As leis dos gases", g: "Pressão, volume e temperatura mudam juntos. Que regra os prende?" },
   { a: "misturas.html", s: "1.3", c: "Misturas", t: "Misturas e pressões parciais", g: "A regra não pergunta qual é o gás. E se houver vários no mesmo recipiente?" },
-  { a: "fator-z.html", pronto: false, s: "1.4", c: "Fator Z", t: "O fator de compressibilidade", g: "Até aqui as moléculas não se atraíam nem ocupavam espaço. Quanto isso custa?" },
+  { a: "fator-z.html", s: "1.4", c: "Fator Z", t: "O fator de compressibilidade", g: "Até aqui as moléculas não se atraíam nem ocupavam espaço. Quanto isso custa?" },
   { a: "van-der-waals.html", pronto: false, s: "1.5", c: "Van der Waals", t: "Van der Waals e o ponto crítico", g: "Se as moléculas se atraem, um gás comprimido pode virar líquido. Quando?" }
 ];
 const CAP2 = [{ a: "primeira-lei.html", pronto: false, s: "2.1", c: "Primeira Lei", t: "A Primeira Lei", g: "O atrito tirou energia mecânica e nada sumiu. Como contar a energia que foi para dentro dos corpos?" }];
